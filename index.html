@@ -95,7 +95,6 @@
         <label><input type="checkbox" id="spread" checked> Kur makası</label>
         <label><input type="checkbox" id="showTl"> TL nominal</label>
         <label><input type="checkbox" id="showReal" checked> Reel TL</label>
-        <label><input type="checkbox" id="showFx"> Kur değişimi (sonraki 52 hafta)</label>
         <label><input type="checkbox" id="showEvents" checked> Olaylar</label>
       </div>
     </div>
@@ -109,13 +108,13 @@
     <div id="mainChart" class="chart chart-main" role="img" aria-label="Başlangıç haftasına göre 12 aylık carry trade getirisi"></div>
     <p class="figcap below" id="mainCaption"></p>
     <p class="chart-note">
-      Düz çizgi tamamlanmış 12 aylık dönemleri, kesikli çizgi 13–51 haftadır süren dönemlerin yıllıklandırılmış
+      Düz çizgi tamamlanmış 12 aylık dönemleri, kesikli çizgi 13–51 haftadır (1 aylık vadede 5–51 haftadır) süren dönemlerin yıllıklandırılmış
       getirisini gösterir. Bir haftaya tıklayarak o tarihten bugüne, grafiği yakınlaştırarak da görünen aralık için dönem analizini açabilirsiniz. Çift tıklama tüm döneme döner.
     </p>
     <p class="intro">
       Bu çalışma; yerleşik yatırımcıların döviz ve kur korumalı mevduattan (KKM) Türk lirası mevduata yönlendirilmesi ile yabancı carry trade akımlarının çekilmesi amacıyla TL mevduata sağlanan getiri düzeyini incelemektedir.
       Ölçüt, TL mevduata yatırılan dövizin stopaj ve kur hareketi sonrasında aynı döviz cinsinden sağladığı net getiridir.
-      Varsayılan gösterim: toplam TL mevduat faizinin (TP.TRY.MT06) yıllık işletildiği ABD doları carry trade'inin 12 aylık net getirisi.
+      Varsayılan gösterim: toplam TL tasarruf mevduatı faizinin (TP.TRYTAS.MT06) yıllık işletildiği ABD doları carry trade'inin 12 aylık net getirisi.
     </p>
     <div class="stats" id="stats"></div>
     <div class="toolbar">
@@ -175,12 +174,22 @@
         Endeks verisi henüz açıklanmamış aylarda reel getiri hesaplanmaz.</p>
         <h3>Yıllıklandırma</h3>
         <p>52 haftadan kısa dönemlerde yıllık bileşik getiri <em>(1 + r)<sup>52/h</sup> − 1</em> ile hesaplanır (h: hafta).
-        Kısa dönemlerde kur oynaklığı yıllıklandırılmış değeri büyüttüğünden ana grafikte yalnızca en az 13 haftalık dönemler gösterilir.
+        Kısa dönemlerde kur oynaklığı yıllıklandırılmış değeri büyüttüğünden ana grafikte yalnızca en az 13 haftalık (1 aylık vadede en az 5 haftalık) dönemler gösterilir.
         Dönem sonu bir vadenin ortasına denk gelirse işlemiş faiz tahakkuk esasıyla hesaba katılır.</p>
         <h3>Sınırlılıklar</h3>
         <p>Faiz serileri bankaların akım bazlı ağırlıklı ortalamasıdır; bireysel yatırımcının elde ettiği oran farklı olabilir.
         Döviz alımındaki işlem vergileri ve banka komisyonları modele dahil değildir.
         EVDS haftalık kurları hafta ortalaması olarak indirildiğinde giriş ve çıkış kuru, gerçek işlem kurundan sapabilir; bu etki özellikle kur şoku haftalarında belirginleşir.</p>
+        <h3>Mevduat dolarizasyonu</h3>
+        <p>Sağ eksende gösterilebilen dört gösterge, yurt içi yerleşiklerin haftalık mevduat stokundan hesaplanır:
+        <em>Mevduat Dolarizasyonu = YP ÷ Toplam × 100</em> (P/N);
+        <em>Mevduat Dolarizasyonu (KKM Dahil) = (YP + KKM) ÷ Toplam × 100</em> ((P+Q)/N);
+        <em>Gerçek Kişi Mevduat Dolarizasyonu = Gerçek kişi YP ÷ (Gerçek kişi TL + Gerçek kişi YP) × 100</em> (T/(R+T));
+        <em>Tüzel Kişi Mevduat Dolarizasyonu = Tüzel kişi YP ÷ (Tüzel kişi TL + Tüzel kişi YP) × 100</em> (U/(S+U)).
+        Kıymetli maden hesapları YP mevduatın, KKM ise toplam (TL) mevduatın içinde yer aldığından ikisi de ayrıca eklenmez.
+        KKM dahil seri (kesikli çizgi) uygulamanın başladığı Aralık 2021'den itibaren hesaplanır; son gözlemden (Ağustos 2026) sonra KKM sıfır sayıldığından mevduat dolarizasyonuna eşittir.
+        Gerçek ve tüzel kişi ayrımı Haziran 2024'ten itibaren yayımlanmaktadır. Eksik gözlemler boşluk olarak gösterilir;
+        EVDS son bir-iki haftayı henüz yayımlamadıysa bir önceki haftanın değeri gösterilir ve bilgi kutusunda belirtilir.</p>
       </div>
     </div>
   </section>
@@ -190,17 +199,23 @@
     <h3 id="dataScopeTitle">Veri seçimi ve kapsam</h3>
     <p id="dataScope">Kurumsal türev modellerine odaklanan çalışmalarda yaygın olarak kullanılan TLREF verisinin 2018/2019 öncesine uzanan bir geçmişi bulunmamaktadır.
     Bu çalışmada zaman serisini 2000'lerin başına kadar kesintisiz uzatabilmek ve farklı makroekonomik rejimleri karşılaştırabilmek için
-    TCMB EVDS'de yayımlanan ağırlıklı ortalama TL mevduat faizleri (TP.TRY.MT serileri) esas alınmıştır.
+    TCMB EVDS'de yayımlanan ağırlıklı ortalama TL tasarruf mevduatı faizleri (TP.TRYTAS.MT serileri) esas alınmıştır.
     Çalışma bir yandan yurt içi yerleşiklerin döviz mevduatı ve KKM'den Türk lirasına geçiş kararlarındaki fiili fırsat maliyetini,
     diğer yandan ödemeler dengesi finans hesabı altındaki mevduat yükümlülükleri (yurt dışı yerleşiklerin mevduat girişleri)
     üzerinden gerçekleşen nakit carry dinamiklerini yansıtmayı amaçlamaktadır.</p>
     <ul class="sources">
-      <li><strong>Mevduat faizleri:</strong> TCMB EVDS, TL mevduat faiz oranları (akım, haftalık), TP.TRY.MT01–MT06.</li>
+      <li><strong>Mevduat faizleri:</strong> TCMB EVDS, TL tasarruf mevduatı faiz oranları (akım, haftalık), TP.TRYTAS.MT01–MT06.</li>
       <li><strong>Döviz kurları:</strong> TCMB EVDS, USD, EUR ve GBP döviz alış ve satış kurları (haftalık), TP.DK.*.A.YTL ve TP.DK.*.S.YTL.</li>
       <li><strong>Gram altın:</strong> ICE, XAU/TRY (emtia CFD), haftalık TL/gram fiyatı.</li>
       <li><strong>Fiyat endeksleri:</strong> TÜİK (EVDS üzerinden), TÜFE 2003=100 (TP.GENENDEKS.T1) ve Yİ-ÜFE (TP.TUFE1YI.T1), aylık.</li>
       <li><strong>Stopaj oranları:</strong> Resmî Gazete'de yayımlanan Bakanlar Kurulu ve Cumhurbaşkanı kararları.</li>
+      <li><strong>Mevduat dolarizasyonu:</strong> TCMB EVDS, Haftalık Para ve Banka İstatistikleri, yurt içi yerleşiklerin mevduatı (haftalık, cuma stoku, bin TL):
+      toplam TP.HPBITABLO2.2, TL TP.HPBITABLO2.3, YP TP.HPBITABLO2.6, TL gerçek/tüzel kişi TP.HPBITABLO2.4/.5, YP gerçek/tüzel kişi TP.HPBITABLO2.7/.8.
+      KKM: haftalık stok, elle girilmiştir (Aralık 2021 – Ağustos 2026); uygulama sona erdiğinden yeni haftalar sıfır olarak kaydedilir.</li>
     </ul>
+    <p class="meta" id="updateNote">EVDS serileri her hafta (faiz, kur, mevduat) ve her ay (TÜFE, Yİ-ÜFE, politika faizi) otomatik olarak eklenir.
+    Yalnızca yeni gözlem eklenir: tarihsel satırlar kilitlidir ve her güncellemede kayıtlı bir referansla karşılaştırılır;
+    sonradan yayımlanan veriler yalnızca son satırların boş hücrelerini doldurur. Altın fiyatları ve stopaj oranları elle güncellenir.</p>
     <p class="downloads">
       <a class="btn" href="data/dataset.csv" download>Birleştirilmiş veri seti (CSV)</a>
       <a class="btn ghost" href="data/dataset.json" download>JSON</a>
@@ -217,6 +232,6 @@
   </div>
 </footer>
 
-<script src="assets/js/app.js?v=8"></script>
+<script src="assets/js/app.js?v=9"></script>
 </body>
 </html>

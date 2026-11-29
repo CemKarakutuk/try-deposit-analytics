@@ -37,6 +37,14 @@
     XAU: { tr: "gram altın", en: "gold (gram)", unit: "gram", spread: false },
   };
   const lbl = (o) => (isEN() ? o.en : o.tr);
+  // Mevduat dolarizasyonu (%), yurt içi yerleşikler, haftalık. Sağ eksende gösterilir.
+  // KKM dahil seri, aynı rengin kesikli çizgisidir.
+  const DOLLAR = [
+    { key: "dol", id: "showDol", tr: "Mevduat Dolarizasyonu", en: "Deposit Dollarization", color: "#8a5a2b", dash: "solid" },
+    { key: "dolkkm", id: "showDolKkm", tr: "Mevduat Dolarizasyonu (KKM Dahil)", en: "Deposit Dollarization (Incl. KKM)", color: "#8a5a2b", dash: "dash" },
+    { key: "ind", id: "showDolInd", tr: "Gerçek Kişi Mevduat Dolarizasyonu", en: "Individual Deposit Dollarization", color: "#138a8a", dash: "solid" },
+    { key: "corp", id: "showDolCorp", tr: "Tüzel Kişi Mevduat Dolarizasyonu", en: "Corporate Deposit Dollarization", color: "#b5487f", dash: "solid" },
+  ];
   // events.json'da label_en yoksa kullanılacak İngilizce olay adları
   const EVENT_EN = {
     "2018-08-10": "2018 currency shock",
@@ -45,7 +53,11 @@
     "2023-06-22": "Monetary tightening",
   };
   const H = 52;          // 12 aylık pencere (hafta)
-  const MIN_PARTIAL = 13; // ana grafikte gösterilen en kısa yıllıklandırılmış dönem
+  // Ana grafikte gösterilen en kısa yıllıklandırılmış dönem (hafta).
+  // 1 aylık vadede (4 haftalık yenileme) 5 haftadan, diğer vadelerde 13 haftadan itibaren gösterilir.
+  const MIN_PARTIAL = 13;
+  const MIN_PARTIAL_M1 = 5;
+  const minPartial = (c) => (c.term === "m1" ? MIN_PARTIAL_M1 : MIN_PARTIAL);
   const MONTHS_TR = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
   const MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -98,6 +110,8 @@
     data.cpi.months.forEach((m, i) => { S.cpiIdx[m] = i; });
     S.policy = {};
     if (data.policy) data.policy.months.forEach((m, i) => { S.policy[m] = data.policy.rate[i]; });
+    S.dol = data.dollarization || null;
+    S.carried = new Set((S.dol && S.dol.carried) || []);
   }
 
   function taxRate(date, bucket, c) {
@@ -162,7 +176,7 @@
     for (let i = 0; i < S.N; i++) {
       if (buyAt(c, i) == null) continue;
       const w = Math.min(H, S.N - i);
-      if (w < MIN_PARTIAL) break;
+      if (w < minPartial(c)) break;
       const end = i + w;
       if (exitAt(c, end) == null) continue;
       const o = outcome(i, end, c, simulate(i, end, c, false));
@@ -228,6 +242,7 @@
     let mn = 0, mx = 0;
     gd.data.forEach((t, k) => {
       if (k < 2 || t.visible === false || t.visible === "legendonly") return; // dolgu izleri ana çizgiyi tekrarlar
+      if (t.yaxis === "y2") return;                                           // dolarizasyon sağ eksende
       t.x.forEach((x, j) => {
         const y = t.y[j];
         if (y == null || x < lo || x > hi) return;
@@ -261,7 +276,8 @@
     const gain = css("--gain"), loss = css("--loss");
     const hov = "<b>Carry (" + cur.unit + "): %{customdata[0]}</b><br>" + L("TL nominal", "TL nominal") + ": %{customdata[1]}<br>" +
       L("Reel TL", "Real TL") + ": %{customdata[2]}<br>" + L("Kur değişimi (sonraki 52 hafta)", "FX change (next 52 weeks)") + ": %{customdata[3]}<br>" +
-      L("Politika faizi", "Policy rate") + ": %{customdata[5]}<br><span style='opacity:.7'>%{customdata[4]}</span><extra></extra>";
+      L("Politika faizi", "Policy rate") + ": %{customdata[5]}<br>" +
+      "<span style='opacity:.7'>%{customdata[4]}</span><extra></extra>";
     const traces = [
       { x: d, y: fullY.map((v) => (v == null ? null : Math.max(v, 0))), type: "scatter", mode: "lines",
         line: { width: 0 }, fill: "tozeroy", fillcolor: gain + "59", hoverinfo: "skip", showlegend: false, connectgaps: false },
@@ -271,8 +287,6 @@
         line: { color: css("--tl"), width: 1.3, dash: "dash" }, visible: $("showTl").checked, hoverinfo: "skip" },
       { x: d, y: s.map((_, k) => val("real", k)), name: L("Reel TL getiri", "Real TL return"), type: "scatter", mode: "lines",
         line: { color: css("--real"), width: 1.5 }, visible: $("showReal").checked, hoverinfo: "skip" },
-      { x: d, y: s.map((_, k) => val("fxChg", k)), name: L(`Kur değişimi (sonraki 52 hafta, ${cur.unit}/TL)`, `FX change (next 52 weeks, ${cur.unit}/TL)`), type: "scatter", mode: "lines",
-        line: { color: css("--fx"), width: 1.2, dash: "dot" }, visible: $("showFx").checked, hoverinfo: "skip" },
       { x: d, y: fullY, name: L(`Carry trade getirisi (${cur.unit} bazında)`, `Carry trade return (in ${cur.unit})`), type: "scatter", mode: "lines",
         line: { color: css("--accent"), width: 2.2 }, customdata: custom, connectgaps: false,
         hovertemplate: hov },
@@ -283,7 +297,14 @@
       { x: d, y: s.map((x) => x.policy), name: L("TCMB politika faizi (yıllık oran)", "CBRT policy rate (annual rate)"),
         type: "scatter", mode: "lines", line: { color: "#1d2733", width: 1.6, shape: "hv" },
         visible: !!($("showPolicy") && $("showPolicy").checked), hoverinfo: "skip" },
+      // Mevduat dolarizasyonu (7–10): haftalık stok oranı, sağ eksen, yalnızca gösterim. Tüm haftalar çizilir.
+      ...(S.dol ? DOLLAR.map((dp) => ({ x: S.weeks, y: S.dol[dp.key], name: lbl(dp), yaxis: "y2",
+        type: "scatter", mode: "lines", line: { color: dp.color, width: 1.6, dash: dp.dash },
+        connectgaps: false, visible: !!($(dp.id) && $(dp.id).checked),
+        customdata: S.weeks.map((w) => (S.carried.has(w) ? L(" (önceki hafta; EVDS henüz yayımlamadı)", " (previous week; not yet published by EVDS)") : "")),
+        hovertemplate: lbl(dp) + ": " + (isEN() ? "%{y:.1f}%" : "%%{y:.1f}") + "%{customdata}<extra></extra>" })) : []),
     ];
+    const dolOn = !!S.dol && DOLLAR.some((dp) => $(dp.id) && $(dp.id).checked);
 
     const layout = baseLayout();
     layout.xaxis.hoverformat = L("%d.%m.%Y başlangıç", "Start: %d %b %Y");
@@ -291,6 +312,12 @@
     layout.xaxis.tickformat = "%Y";
     layout.xaxis.ticklabelmode = "period";
     layout.yaxis.title = { text: L("Getiri (%)", "Return (%)"), font: { color: css("--muted"), size: 12 } };
+    // Dolarizasyon için ikinci (sağ) yüzde ekseni; yalnızca bir gösterge açıkken görünür
+    layout.yaxis2 = { overlaying: "y", side: "right", visible: dolOn, showgrid: false, zeroline: false,
+      rangemode: "tozero", tickformat: ",.0f", ticksuffix: isEN() ? "%" : "", tickprefix: isEN() ? "" : "%",
+      linecolor: css("--ink-2"), tickcolor: css("--rule"),
+      title: { text: L("Mevduat dolarizasyonu (%)", "Deposit dollarization (%)"), font: { color: css("--muted"), size: 12 } } };
+    if (dolOn) layout.margin.r = 62;
     layout.shapes = [];
     layout.annotations = [];
     if ($("showEvents").checked) {
@@ -323,10 +350,10 @@
     const spreadTxt = cur.spread ? (c.spread ? L("kur makası dahil", "FX spread included") : L("kur makası hariç", "FX spread excluded")) : L("tek fiyat", "single price");
     $("mainCaption").textContent = isEN()
       ? `Figure 1. 12-month net return of a carry trade from the ${cur.en} into TL deposits (in ${cur.unit}, %). ` +
-        `TL rate: ${SERIES[c.ser].en} deposits, ${TERM[c.term].en} rollover; ${taxTxt}; ${spreadTxt}. ` +
+        `TL rate: ${SERIES[c.ser].en} savings deposits, ${TERM[c.term].en} rollover; ${taxTxt}; ${spreadTxt}. ` +
         `Each point shows the investment starting in that week.`
       : `Şekil 1. ${cap(cur.tr)} ile TL mevduat carry trade'inin 12 aylık net getirisi (${cur.unit} bazında, %). ` +
-        `TL faizi: ${SERIES[c.ser].tr} mevduat, ${TERM[c.term].tr} vadeyle yenileme; ${taxTxt}; ${spreadTxt}. ` +
+        `TL faizi: ${SERIES[c.ser].tr} tasarruf mevduatı, ${TERM[c.term].tr} vadeyle yenileme; ${taxTxt}; ${spreadTxt}. ` +
         `Her nokta, o hafta başlayan yatırımı gösterir.`;
     updateStats();
   }
@@ -423,7 +450,8 @@
     // Kartlar
     const endVal = amt * (1 + o.carry);
     const taxTotal = sim.rolls.reduce((a, r) => a + r.stop, 0) * amt;
-    const annOk = w >= MIN_PARTIAL;
+    const minW = minPartial(c);
+    const annOk = w >= minW;
     const annTxt = (v) => L(`Yıllık bileşik ${pct(v)}`, `Annualised ${pct(v)}`);
     const dp = c.cur === "XAU" ? 1 : 0;
     const defl = c.deflator === "tufe" ? L("TÜFE", "CPI") : L("Yİ-ÜFE", "PPI");
@@ -432,14 +460,14 @@
       `<div class="card${primary ? " primary" : ""}"><h4>${title}</h4><div class="v ${klass}">${v}</div><div class="s">${sub}</div></div>`;
     $("cards").innerHTML =
       card(L(`Carry getirisi (${cur.unit})`, `Carry return (${cur.unit})`), pct(o.carry),
-        annOk ? annTxt(annualize(o.carry, w)) : L("Dönem 13 haftadan kısa", "Period shorter than 13 weeks"), cls(o.carry), true) +
+        annOk ? annTxt(annualize(o.carry, w)) : L(`Dönem ${minW} haftadan kısa`, `Period shorter than ${minW} weeks`), cls(o.carry), true) +
       card(L("Son değer", "Final value"), `${nf(endVal, dp)} ${cur.unit}`,
         L(`Başlangıç ${nf(amt, dp)} ${cur.unit} · fark `, `Initial ${nf(amt, dp)} ${cur.unit} · change `) + `${endVal >= amt ? "+" : "−"}${nf(Math.abs(endVal - amt), dp)}`) +
       card(L("TL nominal getiri", "TL nominal return"), pct(o.tlRet), annOk ? annTxt(annualize(o.tlRet, w)) : "–", cls(o.tlRet)) +
       card(L(`Reel TL getiri (${defl})`, `Real TL return (${defl})`), pct(realTotal),
         realTotal == null ? L("Endeks verisi yok", "No index data")
           : (lastRealIdx < i1 ? L(`${trMonth(S.weeks[lastRealIdx].slice(0, 7))} sonuna kadar`, `Through ${trMonth(S.weeks[lastRealIdx].slice(0, 7))}`)
-          : (realW >= MIN_PARTIAL ? annTxt(annualize(realTotal, realW)) : "–")), cls(realTotal)) +
+          : (realW >= minW ? annTxt(annualize(realTotal, realW)) : "–")), cls(realTotal)) +
       card(L(`Kur değişimi (${cur.unit}/TL)`, `FX change (${cur.unit}/TL)`), pct(o.fxChg), `${nf(o.entry, 4)} → ${nf(o.exit, 4)} TL`, "") +
       card(L("Ödenen stopaj", "Withholding tax paid"), `${nf(taxTotal)} TL`, L(`${nf(w)} hafta · ${nf(years, 2)} yıl`, `${nf(w)} weeks · ${nf(years, 2)} years`));
 
@@ -535,18 +563,17 @@
     [() => $("spread").parentElement, "last", " FX spread"],
     [() => $("showTl").parentElement, "last", " TL nominal"],
     [() => $("showReal").parentElement, "last", " Real TL"],
-    [() => $("showFx").parentElement, "last", " FX change (next 52 weeks)"],
     [() => $("showEvents").parentElement, "last", " Events"],
     [() => document.querySelector("#bulgu h2"), "last", "Carry trade return: 12-month window"],
     [() => $("mainChart"), "attr:aria-label", "12-month carry trade return by start week"],
     [() => document.querySelector("#bulgu .chart-note"), "text",
-      "The solid line shows completed 12-month periods; the dashed line shows annualised returns for periods running 13–51 weeks. " +
+      "The solid line shows completed 12-month periods; the dashed line shows annualised returns for periods running 13–51 weeks (5–51 weeks for the 1-month term). " +
       "Click a week to analyse the period from that date onwards, or zoom in to analyse the visible range. Double-click to return to the full period."],
     [() => document.querySelector("#bulgu .intro"), "text",
       "This study examines the level of return provided on Turkish lira deposits in order to shift resident investors from foreign currency " +
       "and FX-protected deposits (KKM) into Turkish lira deposits and to attract foreign carry trade flows. The measure is the net return, " +
       "in the original currency, of foreign currency placed in TL deposits after withholding tax and exchange rate movements. " +
-      "Default view: 12-month net return of a US dollar carry trade in which the total TL deposit rate (TP.TRY.MT06) is applied annually."],
+      "Default view: 12-month net return of a US dollar carry trade in which the total TL savings deposit rate (TP.TRYTAS.MT06) is applied annually."],
     [() => $("dlMain"), "text", "Download chart data (CSV)"],
     [() => document.querySelector("#donem h2"), "last", "Period analysis"],
     [() => document.querySelector("#donem .lead"), "text",
@@ -569,6 +596,7 @@
     [() => nth("#yontem h3", 3), "text", "Real return"],
     [() => nth("#yontem h3", 4), "text", "Annualisation"],
     [() => nth("#yontem h3", 5), "text", "Limitations"],
+    [() => nth("#yontem h3", 6), "text", "Deposit dollarization"],
     [() => nth("#yontem p", 0), "html",
       "At the start week, the investor sells foreign currency (or gold) to the bank, converts it into TL and places it in a TL deposit of the selected term. " +
       "At maturity, principal and net interest are reinvested at that week's interest rate. At the end of the period, the TL balance is converted back into foreign currency. " +
@@ -594,26 +622,44 @@
       "No real return is calculated for months whose index has not yet been released."],
     [() => nth("#yontem p", 5), "html",
       "For periods shorter than 52 weeks, the annualised compound return is <em>(1 + r)<sup>52/h</sup> − 1</em> (h: weeks). " +
-      "Because exchange rate volatility inflates annualised values over short periods, the main chart shows only periods of at least 13 weeks. " +
+      "Because exchange rate volatility inflates annualised values over short periods, the main chart shows only periods of at least 13 weeks (at least 5 weeks for the 1-month term). " +
       "If the period ends in the middle of a deposit, accrued interest is included."],
     [() => nth("#yontem p", 6), "html",
       "The interest rate series are flow-based weighted averages across banks; the rate obtained by an individual investor may differ. " +
       "Transaction taxes on foreign currency purchases and bank fees are not included. " +
       "When EVDS weekly exchange rates are downloaded as weekly averages, entry and exit rates may deviate from actual transaction rates, especially in weeks of currency shocks."],
+    [() => nth("#yontem p", 7), "html",
+      "Four indicators can be shown on the right axis, using the weekly deposit stock of residents: " +
+      "<em>Deposit Dollarization = FX ÷ Total × 100</em> (P/N); " +
+      "<em>Deposit Dollarization (Incl. KKM) = (FX + KKM) ÷ Total × 100</em> ((P+Q)/N); " +
+      "<em>Individual Deposit Dollarization = Household FX ÷ (Household TL + Household FX) × 100</em> (T/(R+T)); " +
+      "<em>Corporate Deposit Dollarization = Corporate FX ÷ (Corporate TL + Corporate FX) × 100</em> (U/(S+U)). " +
+      "Precious metal deposits are already part of FX deposits and KKM is already part of total (TL) deposits, so neither is added twice. " +
+      "The KKM-inclusive series (dashed) starts with the scheme in December 2021; after its last observation (August 2026) KKM counts as zero, so it equals deposit dollarization. " +
+      "Household and corporate breakdowns are available from June 2024. Missing observations are shown as gaps; " +
+      "if EVDS has not yet published the latest one or two weeks, the previous week's value is shown and marked in the tooltip."],
     [() => document.querySelector("#veri h2"), "last", "Data and sources"],
     [() => $("dataScopeTitle"), "text", "Data selection and scope"],
     [() => $("dataScope"), "text",
       "TLREF, which is widely used in studies focusing on institutional derivative models, has no history extending before 2018/2019. " +
       "To extend the time series without interruption back to the early 2000s and to compare different macroeconomic regimes, " +
-      "this study uses the weighted average TL deposit rates published in CBRT EVDS (TP.TRY.MT series). " +
+      "this study uses the weighted average TL savings deposit rates published in CBRT EVDS (TP.TRYTAS.MT series). " +
       "The study aims to capture, on the one hand, the actual opportunity cost faced by residents in deciding to switch from foreign currency deposits and KKM " +
       "into Turkish lira and, on the other, the cash carry dynamics realised through deposit liabilities (non-resident deposit inflows) " +
       "under the financial account of the balance of payments."],
-    [() => nth(".sources li", 0), "html", "<strong>Deposit rates:</strong> CBRT EVDS, TL deposit interest rates (flow, weekly), TP.TRY.MT01–MT06."],
+    [() => nth(".sources li", 0), "html", "<strong>Deposit rates:</strong> CBRT EVDS, TL savings deposit interest rates (flow, weekly), TP.TRYTAS.MT01–MT06."],
     [() => nth(".sources li", 1), "html", "<strong>Exchange rates:</strong> CBRT EVDS, USD, EUR and GBP foreign exchange buying and selling rates (weekly), TP.DK.*.A.YTL and TP.DK.*.S.YTL."],
     [() => nth(".sources li", 2), "html", "<strong>Gold (gram):</strong> ICE, XAU/TRY (commodity CFD), weekly price in TL per gram."],
     [() => nth(".sources li", 3), "html", "<strong>Price indices:</strong> TurkStat (via EVDS), CPI 2003=100 (TP.GENENDEKS.T1) and domestic PPI (TP.TUFE1YI.T1), monthly."],
     [() => nth(".sources li", 4), "html", "<strong>Withholding tax rates:</strong> Council of Ministers and Presidential decisions published in the Official Gazette."],
+    [() => nth(".sources li", 5), "html",
+      "<strong>Deposit dollarization:</strong> CBRT EVDS, Weekly Money and Banking Statistics, deposits of residents (weekly, Friday stock, thousand TL): " +
+      "total TP.HPBITABLO2.2, TL TP.HPBITABLO2.3, FX TP.HPBITABLO2.6, TL households/corporates TP.HPBITABLO2.4/.5, FX households/corporates TP.HPBITABLO2.7/.8. " +
+      "KKM: weekly stock entered manually (December 2021 – August 2026); the scheme has ended and new weeks are recorded as zero."],
+    [() => $("updateNote"), "html",
+      "EVDS series are appended automatically every week (rates, FX, deposits) and every month (CPI, PPI, policy rate). " +
+      "Only new observations are added: historical rows are locked and checked against a baseline on every update; " +
+      "values published later only fill empty cells of the latest rows. Gold prices and withholding tax rates are maintained manually."],
     [() => document.querySelector(".downloads a"), "text", "Combined dataset (CSV)"],
     [() => document.querySelector(".site-footer .contact strong"), "text", "Author:"],
     [() => document.querySelector(".site-footer .contact a") && document.querySelector(".site-footer .contact a").previousSibling, "node",
@@ -672,11 +718,26 @@
     const list = document.querySelector(".sources");
     if (list) list.appendChild(li);
     $("showPolicy").addEventListener("change", () => {
-      Plotly.restyle("mainChart", { visible: $("showPolicy").checked }, [7]);
+      Plotly.restyle("mainChart", { visible: $("showPolicy").checked }, [6]);
       if ($("mainChart").layout.xaxis.range && $("mainChart").layout.xaxis.autorange !== true) rescaleY();
     });
   }
+  // Dolarizasyon kutucukları (veri varsa) JS ile Gösterim satırının sonuna eklenir; varsayılan kapalı
+  function addDollarControls() {
+    if (!S.dol || $(DOLLAR[0].id)) return;
+    let after = $("showEvents").parentElement;
+    for (const d of DOLLAR) {
+      const lab = document.createElement("label");
+      lab.innerHTML = `<input type="checkbox" id="${d.id}"> <span id="${d.id}Lbl"></span>`;
+      after.parentElement.insertBefore(lab, after.nextSibling);
+      after = lab;
+      // Sağ eksen ve kenar boşluğu değiştiği için grafik yeniden çizilir
+      $(d.id).addEventListener("change", () => renderMain(true));
+    }
+  }
+
   function translatePolicyControls() {
+    for (const d of DOLLAR) if ($(d.id + "Lbl")) $(d.id + "Lbl").textContent = lbl(d);
     if ($("policyLbl")) $("policyLbl").textContent = L("Politika faizi", "Policy rate");
     if ($("policySrc")) $("policySrc").innerHTML = L(
       "<strong>Politika faizi:</strong> TCMB politika faizi, aylık düzey (BIS kaynaklı, EVDS TP.BISPOLFAIZ.TUR).",
@@ -728,11 +789,12 @@
     const f = (v) => (v == null ? "" : isEN() ? (v * 100).toFixed(2) : (v * 100).toFixed(2).replace(".", ","));
     const defl = c.deflator === "tufe" ? L("TÜFE", "CPI") : L("Yİ-ÜFE", "PPI");
     const head = isEN()
-      ? ["Start week", "Length (weeks)", "Period", `Carry return ${unit} (%)`, "TL nominal return (%)", `Real TL return ${defl} (%)`, `FX change ${unit}/TL (%)`, "CBRT policy rate (%)"]
-      : ["Başlangıç haftası", "Süre (hafta)", "Dönem", `Carry getirisi ${unit} (%)`, "TL nominal getiri (%)", `Reel TL getiri ${defl} (%)`, `Kur değişimi ${unit}/TL (%)`, "TCMB politika faizi (%)"];
+      ? ["Start week", "Length (weeks)", "Period", `Carry return ${unit} (%)`, "TL nominal return (%)", `Real TL return ${defl} (%)`, `FX change ${unit}/TL (%)`, "CBRT policy rate (%)", ...(S.dol ? DOLLAR.map((d) => d.en + " (%)") : [])]
+      : ["Başlangıç haftası", "Süre (hafta)", "Dönem", `Carry getirisi ${unit} (%)`, "TL nominal getiri (%)", `Reel TL getiri ${defl} (%)`, `Kur değişimi ${unit}/TL (%)`, "TCMB politika faizi (%)", ...(S.dol ? DOLLAR.map((d) => d.tr + " (%)") : [])];
     const rows = S.series.map((x) => [isEN() ? x.date : trDate(x.date), x.w,
       x.full ? L("12 ay", "12 months") : L("Yıllıklandırılmış", "Annualised"),
-      f(x.carry), f(x.tlRet), f(x.real), f(x.fxChg), f(x.policy == null ? null : x.policy / 100)].join(sep));
+      f(x.carry), f(x.tlRet), f(x.real), f(x.fxChg), f(x.policy == null ? null : x.policy / 100),
+      ...(S.dol ? DOLLAR.map((d) => f(S.dol[d.key][x.i] == null ? null : S.dol[d.key][x.i] / 100)) : [])].join(sep));
     const blob = new Blob(["\uFEFF" + [head.join(sep)].concat(rows).join("\r\n")], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
@@ -763,7 +825,7 @@
       Plotly.restyle("mainChart", { visible: $(id).checked }, [mainIdx]);
       if ($("mainChart").layout.xaxis.range && $("mainChart").layout.xaxis.autorange !== true) rescaleY();
     });
-    vis("showTl", 2, 1); vis("showReal", 3, 2); vis("showFx", 4, 3);
+    vis("showTl", 2, 1); vis("showReal", 3, 2);
     $("showEvents").addEventListener("change", () => renderMain(true));
 
     // Tek tık dönem analizini günceller; çift tık yalnızca yakınlaştırmadan çıkar.
@@ -774,7 +836,7 @@
     $("mainChart").on("plotly_click", (e) => {
       if (Date.now() < ignoreUntil) return;          // çift tıklamanın parçası
       if (clickTimer) { cancelClick(); return; }       // kısa sürede ikinci tık: çift tıklama
-      const p = e.points.find((q) => q.curveNumber === 5 || q.curveNumber === 6) || e.points[0];
+      const p = e.points.find((q) => q.curveNumber === 4 || q.curveNumber === 5);
       if (!p) return;
       clickTimer = setTimeout(() => { clickTimer = null; pickWeek(p); }, 350);
     });
@@ -855,6 +917,7 @@
     prepare(data);
     addLanguageButton();
     addPolicyControls();
+    addDollarControls();
     applyLanguage();
     syncTermVisibility();
     translatePolicyControls();

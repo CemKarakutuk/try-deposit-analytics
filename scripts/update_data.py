@@ -5,11 +5,16 @@ data/raw/ içindeki ham dosyalardan data/dataset.json ve data/dataset.csv üreti
 Güncelleme için yapılması gereken tek şey, data/raw/ altındaki şu dosyaların
 güncel hâlini yüklemektir:
 
-    weekly    EVDS haftalık: TP.TRY.MT01–MT06 ve USD/EUR/GBP döviz alış-satış
+    weekly    EVDS haftalık: TL tasarruf mevduatı faizi TP.TRYTAS.MT01–MT06,
+                             USD/EUR/GBP döviz alış-satış, yurt içi yerleşik mevduatı
+                             (TP.HPBITABLO2.2–.8) ve KKM (Q sütunu, elle; sona erdi)
     monthly   EVDS aylık:    TÜFE (TP.GENENDEKS.T1), Yİ-ÜFE (TP.TUFE1YI.T1),
                              politika faizi (TP.BISPOLFAIZ.TUR)
-    gold      TradingView haftalık XAU/TRY (gram), "close" sütunu kullanılır
-    stopaj    Stopaj oranları tablosu (nadiren değişir)
+    gold      TradingView haftalık XAU/TRY (gram), "close" sütunu kullanılır (elle)
+    stopaj    Stopaj oranları tablosu (elle)
+
+weekly ve monthly dosyalarına yeni gözlemler scripts/evds_update.py ile EVDS API'sinden
+eklenir (yalnızca ekleme; tarihsel satırlar data/baseline/ kilidiyle korunur).
 
 Uzantı serbesttir (.xlsx, .xls, .csv); dosya adının bu kelimeyle başlaması yeterli.
 Bugünden ileri tarihli satırlar (tamamlanmamış hafta/ay) atılır.
@@ -31,10 +36,23 @@ RAW = ROOT / "data" / "raw"
 OUT_JSON = ROOT / "data" / "dataset.json"
 OUT_CSV = ROOT / "data" / "dataset.csv"
 
-RATE_CODES = [f"TP_TRY_MT0{i}" for i in range(1, 7)]
+RATE_CODES = [f"TP_TRYTAS_MT0{i}" for i in range(1, 7)]
 FX_CODES = {c: (f"TP_DK_{c}_A_YTL", f"TP_DK_{c}_S_YTL") for c in ("USD", "EUR", "GBP")}
 CPI_CODES = {"tufe": "TP_GENENDEKS_T1", "ufe": "TP_TUFE1YI_T1"}
 POLICY_CODE = "TP_BISPOLFAIZ_TUR"
+# Yurt içi yerleşik mevduatı (bin TL, haftalık cuma stoku), weekly N–U sütunları
+DEP = {"N": "TP_HPBITABLO2_2",   # toplam (TL + YP; KKM TL içinde)
+       "O": "TP_HPBITABLO2_3",   # TL
+       "P": "TP_HPBITABLO2_6",   # YP (kıymetli maden dahil)
+       "Q": "KKM",               # KKM (elle; sona erdi, yeni satırlarda 0)
+       "R": "TP_HPBITABLO2_4",   # TL gerçek kişi
+       "S": "TP_HPBITABLO2_5",   # TL tüzel kişi
+       "T": "TP_HPBITABLO2_7",   # YP gerçek kişi
+       "U": "TP_HPBITABLO2_8"}   # YP tüzel kişi
+DOLLAR_COLS = {"dol": "MEVDUAT_DOLARIZASYONU", "dolkkm": "MEVDUAT_DOLARIZASYONU_KKM_DAHIL",
+               "ind": "GERCEK_KISI_DOLARIZASYONU", "corp": "TUZEL_KISI_DOLARIZASYONU"}
+# EVDS'nin henüz yayımlamadığı son haftalarda bir önceki haftanın değeri kullanılır (en çok)
+MAX_CARRY_WEEKS = 2
 
 TODAY = pd.Timestamp(datetime.now().date())
 THIS_MONTH = TODAY.strftime("%Y-%m")
@@ -84,8 +102,11 @@ def load_weekly(path):
     missing = [c for c in wanted if c not in df.columns]
     if missing:
         sys.exit(f"{path.name}: eksik seri sütunu: {', '.join(missing)}")
-    df = numeric(df, wanted)
-    return df[["d"] + wanted].sort_values("d").reset_index(drop=True)
+    dep = [c for c in DEP.values() if c in df.columns]
+    df = numeric(df, wanted + dep)
+    if df["d"].duplicated().any():
+        sys.exit(f"{path.name}: tekrarlanan tarih: {', '.join(df.loc[df['d'].duplicated(), 'Tarih'])}")
+    return df[["d"] + wanted + dep].sort_values("d").reset_index(drop=True)
 
 
 def load_monthly(path):
@@ -158,6 +179,47 @@ def load_stopaj(path):
     return sorted(rows, key=lambda x: x["start"])
 
 
+def dollarization(base):
+    """Haftalık mevduat dolarizasyonu göstergeleri (%), yurt içi yerleşikler.
+
+      dol     P / N             YP mevduat / toplam mevduat
+      dolkkm  (P + Q) / N       KKM, YP gibi sayılır (KKM zaten N'nin TL kısmında)
+      ind     T / (R + T)       gerçek kişi YP / gerçek kişi toplam
+      corp    U / (S + U)       tüzel kişi YP / tüzel kişi toplam
+
+    Kıymetli maden P'nin içindedir, ayrıca eklenmez. Eksik gözlem boş kalır (doldurulmaz).
+    KKM, son gözleminden (sona erişinden) sonra 0 sayılır: dolkkm = dol. KKM'den önce boştur.
+    Son haftalarda EVDS henüz yayımlamadıysa en çok MAX_CARRY_WEEKS hafta bir önceki
+    haftanın değeri kullanılır ve bu haftalar 'carried' listesinde işaretlenir.
+    """
+    if not all(DEP[k] in base.columns for k in "NPRSTU"):
+        return None, [], None
+    N, P, R, S_, T, U = (base[DEP[k]] for k in "NPRSTU")
+    Q = base[DEP["Q"]] if DEP["Q"] in base.columns else pd.Series(float("nan"), index=base.index)
+    kkm_obs = base.loc[Q.notna() & (Q > 0), "d"]
+    kkm_end = kkm_obs.max() if len(kkm_obs) else None
+    q_eff = Q.copy()
+    if kkm_end is not None:
+        q_eff[(base["d"] > kkm_end) & Q.isna()] = 0.0
+    out = pd.DataFrame({
+        "dol": 100 * P / N,
+        "dolkkm": 100 * (P + q_eff) / N,
+        "ind": 100 * T / (R + T),
+        "corp": 100 * U / (S_ + U),
+    })
+    carried = set()
+    for k in out.columns:
+        last = out[k].last_valid_index()
+        # Yalnızca serinin sonundaki kısa yayın gecikmesi; daha uzun boşluk boş kalır
+        if last is None or len(out) - 1 - last > MAX_CARRY_WEEKS:
+            continue
+        for j in range(last + 1, min(last + 1 + MAX_CARRY_WEEKS, len(out))):
+            out.loc[j, k] = out.loc[last, k]
+            carried.add(j)
+    last_obs = base.loc[out.dropna(how="all").index.difference(list(carried)), "d"].max()
+    return out, sorted(carried), (kkm_end, last_obs)
+
+
 # ── Ana akış ──────────────────────────────────────────────────────────────
 def main():
     paths = {k: find(k) for k in ("weekly", "monthly", "gold", "stopaj")}
@@ -191,6 +253,12 @@ def main():
     else:
         base["POLITIKA_FAIZI"] = pd.NA
 
+    # Mevduat dolarizasyonu: haftalık cuma stoku, o haftanın değeri
+    dol, carried, dol_info = dollarization(base)
+    if dol is not None:
+        for k, cname in DOLLAR_COLS.items():
+            base[cname] = dol[k].values
+
     def arr(s, nd=6):
         return [None if pd.isna(v) else round(float(v), nd) for v in s]
 
@@ -207,12 +275,14 @@ def main():
             "generated": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
             "files": {k: v.name for k, v in paths.items()},
             "last": {
-                "rates": last_week("TP_TRY_MT06"),
+                "rates": last_week("TP_TRYTAS_MT06"),
                 "fx": base["d"].iloc[-1].strftime("%Y-%m-%d"),
                 "gold": last_week("XAU"),
                 "tufe": last_month(CPI_CODES["tufe"]),
                 "ufe": last_month(CPI_CODES["ufe"]),
                 "policy": pol["Tarih"].iloc[-1] if has_policy else None,
+                "dollarization": (dol_info[1].strftime("%Y-%m-%d")
+                                  if dol is not None and pd.notna(dol_info[1]) else None),
             },
         },
         "weeks": base["d"].dt.strftime("%Y-%m-%d").tolist(),
@@ -229,6 +299,10 @@ def main():
         "stopaj": stopaj,
         "policy": ({"months": pol["Tarih"].tolist(), "rate": arr(pol[POLICY_CODE], 4)}
                    if has_policy else None),
+        "dollarization": ({**{k: arr(dol[k], 2) for k in DOLLAR_COLS},
+                           "carried": [base.loc[j, "d"].strftime("%Y-%m-%d") for j in carried],
+                           "kkm_end": dol_info[0].strftime("%Y-%m-%d") if dol_info[0] is not None else None}
+                          if dol is not None else None),
     }
     OUT_JSON.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")),
                         encoding="utf-8")
@@ -242,7 +316,10 @@ def main():
     print(f"OK: {len(data['weeks'])} hafta ({data['weeks'][0]} -> {data['weeks'][-1]})")
     print(f"    Kaynak: {', '.join(p.name for p in paths.values())}")
     print(f"    Son veri: faiz {m['rates']}, kur {m['fx']}, altın {m['gold']}, "
-          f"TÜFE {m['tufe']}, ÜFE {m['ufe']}, politika faizi {m['policy'] or '—'}")
+          f"TÜFE {m['tufe']}, ÜFE {m['ufe']}, politika faizi {m['policy'] or '—'}, "
+          f"mevduat dolarizasyonu {m['dollarization'] or '—'}"
+          + (f" (önceki hafta değeriyle: {', '.join(data['dollarization']['carried'])})"
+             if data["dollarization"] and data["dollarization"]["carried"] else ""))
     print(f"    Stopaj: {len(stopaj)} dönem")
     print("    Yazıldı: data/dataset.json, data/dataset.csv")
 
