@@ -185,6 +185,7 @@
         i, date: S.weeks[i], w, full,
         carry: annualize(o.carry, w), tlRet: annualize(o.tlRet, w),
         fxChg: annualize(o.fxChg, w), real: annualize(o.real, w),
+        fxRaw: o.fxChg, // dönem içinde gerçekleşen kur değişimi (yıllıklandırılmamış)
         policy: S.policy[prevMonth(S.weeks[i])] ?? null,
       });
     }
@@ -209,12 +210,18 @@
       paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)",
       font: { family: css("--sans") || "IBM Plex Sans, sans-serif", color: ink, size: 12.5 },
       margin: { l: 58, r: 18, t: 40, b: 44 },
-      hovermode: "x unified",
-      hoverlabel: { bgcolor: "#ffffff", bordercolor: rule, font: { color: ink, size: 12.5 } },
-      legend: { orientation: "h", x: 0, y: 1.07, font: { color: ink, size: 12.5 } },
+      // Her çizgi kendi bilgi kutusunu alır (Plotly kutuları üst üste binmeyecek şekilde dizer);
+      // tarih, x eksenindeki etikette ve dikey kılavuz çizgisinde gösterilir
+      hovermode: "x",
+      hoverlabel: { bgcolor: "#ffffff", bordercolor: rule, align: "left", namelength: 0, font: { color: ink, size: 12.5 } },
+      // Gösterge grafiğin üstünde durur; satır sayısı artınca üst boşluk kendiliğinden büyür
+      legend: { orientation: "h", x: 0, y: 1.02, yanchor: "bottom", font: { color: ink, size: 12.5 } },
       xaxis: { type: "date", showgrid: true, gridcolor: css("--grid"), griddash: "dot", linecolor: css("--ink-2"),
-        tickcolor: rule, hoverformat: "%d.%m.%Y" },
-      yaxis: { showgrid: true, gridcolor: css("--grid"), griddash: "dot", zerolinecolor: ink, zerolinewidth: 1.2,
+        tickcolor: rule, hoverformat: "%d.%m.%Y",
+        showspikes: true, spikemode: "across", spikesnap: "data", spikedash: "dot", spikethickness: 1, spikecolor: css("--ink-2") },
+      // Sürükleyerek yakınlaştırma yalnızca zaman ekseninde; y ekseni görünen aralığa göre rescaleY() ile ölçeklenir
+      dragmode: "zoom",
+      yaxis: { fixedrange: true, showgrid: true, gridcolor: css("--grid"), griddash: "dot", zerolinecolor: ink, zerolinewidth: 1.2,
         tick0: 0, dtick: 10, tickformat: ",.0f", ticksuffix: "",
         minor: { dtick: 5, showgrid: true, gridcolor: css("--grid-minor"), griddash: "dot" } },
     };
@@ -268,14 +275,17 @@
     const fullY = s.map((x, k) => (x.full ? val("carry", k) : null));
     const partY = s.map((x, k) => (!x.full || k === lastFull ? val("carry", k) : null));
     const custom = s.map((x) => [
-      pct(x.carry), pct(x.tlRet), pct(x.real), pct(x.fxChg),
+      pct(x.carry), pct(x.tlRet), pct(x.real),
+      // Kur değişimi: 12 aylık dönemde 52 haftalık değişim; kısa dönemde gerçekleşen değişim ve yıllık karşılığı
+      x.full ? `${pct(x.fxChg)} (${L("52 hafta", "52 weeks")})`
+        : `${pct(x.fxRaw)} (${L(`${x.w} haftada; yıllık ${pct(x.fxChg)}`, `over ${x.w} weeks; annualised ${pct(x.fxChg)}`)})`,
       x.full ? L("12 aylık dönem", "12-month period") : L(`${x.w} hafta, yıllıklandırılmış`, `${x.w} weeks, annualised`),
       x.policy == null ? "–" : pctRaw(x.policy),
     ]);
     const cur = CURRENCY[c.cur];
     const gain = css("--gain"), loss = css("--loss");
     const hov = "<b>Carry (" + cur.unit + "): %{customdata[0]}</b><br>" + L("TL nominal", "TL nominal") + ": %{customdata[1]}<br>" +
-      L("Reel TL", "Real TL") + ": %{customdata[2]}<br>" + L("Kur değişimi (sonraki 52 hafta)", "FX change (next 52 weeks)") + ": %{customdata[3]}<br>" +
+      L("Reel TL", "Real TL") + ": %{customdata[2]}<br>" + L("Kur değişimi", "FX change") + ": %{customdata[3]}<br>" +
       L("Politika faizi", "Policy rate") + ": %{customdata[5]}<br>" +
       "<span style='opacity:.7'>%{customdata[4]}</span><extra></extra>";
     const traces = [
@@ -313,7 +323,7 @@
     layout.xaxis.ticklabelmode = "period";
     layout.yaxis.title = { text: L("Getiri (%)", "Return (%)"), font: { color: css("--muted"), size: 12 } };
     // Dolarizasyon için ikinci (sağ) yüzde ekseni; yalnızca bir gösterge açıkken görünür
-    layout.yaxis2 = { overlaying: "y", side: "right", visible: dolOn, showgrid: false, zeroline: false,
+    layout.yaxis2 = { overlaying: "y", side: "right", visible: dolOn, fixedrange: true, showgrid: false, zeroline: false,
       rangemode: "tozero", tickformat: ",.0f", ticksuffix: isEN() ? "%" : "", tickprefix: isEN() ? "" : "%",
       linecolor: css("--ink-2"), tickcolor: css("--rule"),
       title: { text: L("Mevduat dolarizasyonu (%)", "Deposit dollarization (%)"), font: { color: css("--muted"), size: 12 } } };
@@ -636,8 +646,7 @@
       "<em>Corporate Deposit Dollarization = Corporate FX ÷ (Corporate TL + Corporate FX) × 100</em> (U/(S+U)). " +
       "Precious metal deposits are already part of FX deposits and KKM is already part of total (TL) deposits, so neither is added twice. " +
       "The KKM-inclusive series (dashed) starts with the scheme in December 2021; after its last observation (August 2026) KKM counts as zero, so it equals deposit dollarization. " +
-      "Household and corporate breakdowns are available from June 2024. Missing observations are shown as gaps; " +
-      "if EVDS has not yet published the latest one or two weeks, the previous week's value is shown and marked in the tooltip."],
+      "Household and corporate breakdowns are available from June 2024."],
     [() => document.querySelector("#veri h2"), "last", "Data and sources"],
     [() => $("dataScopeTitle"), "text", "Data selection and scope"],
     [() => $("dataScope"), "text",
@@ -654,12 +663,9 @@
     [() => nth(".sources li", 4), "html", "<strong>Withholding tax rates:</strong> Council of Ministers and Presidential decisions published in the Official Gazette."],
     [() => nth(".sources li", 5), "html",
       "<strong>Deposit dollarization:</strong> CBRT EVDS, Weekly Money and Banking Statistics, deposits of residents (weekly, Friday stock, thousand TL): " +
-      "total TP.HPBITABLO2.2, TL TP.HPBITABLO2.3, FX TP.HPBITABLO2.6, TL households/corporates TP.HPBITABLO2.4/.5, FX households/corporates TP.HPBITABLO2.7/.8. " +
-      "KKM: weekly stock entered manually (December 2021 – August 2026); the scheme has ended and new weeks are recorded as zero."],
+      "total TP.HPBITABLO2.2, TL TP.HPBITABLO2.3, FX TP.HPBITABLO2.6, TL households/corporates TP.HPBITABLO2.4/.5, FX households/corporates TP.HPBITABLO2.7/.8."],
     [() => $("updateNote"), "html",
-      "EVDS series are appended automatically every week (rates, FX, deposits) and every month (CPI, PPI, policy rate). " +
-      "Only new observations are added: historical rows are locked and checked against a baseline on every update; " +
-      "values published later only fill empty cells of the latest rows. Gold prices and withholding tax rates are maintained manually."],
+      "EVDS series are appended automatically every week (rates, FX, deposits) and every month (CPI, PPI, policy rate)."],
     [() => document.querySelector(".downloads a"), "text", "Combined dataset (CSV)"],
     [() => document.querySelector(".site-footer .contact strong"), "text", "Author:"],
     [() => document.querySelector(".site-footer .contact a") && document.querySelector(".site-footer .contact a").previousSibling, "node",
