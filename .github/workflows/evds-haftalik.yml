@@ -1,0 +1,69 @@
+name: EVDS haftalık güncelleme
+
+# Her cumartesi biten haftayı data/raw/weekly.xlsx'e ekler (faiz, kur, mevduat; KKM = 0)
+# ve önceki haftaların sonradan yayımlanan boş hücrelerini doldurur. Tarihsel satırlar
+# data/baseline/weekly.json kilidiyle korunur; kontrol başarısız olursa hiçbir şey
+# commit'lenmez. Actions sekmesinden "Run workflow" ile elle de çalıştırılabilir.
+#
+# API anahtarı repo secret'ıdır: Settings → Secrets and variables → Actions → EVDS_API_KEY.
+on:
+  schedule:
+    - cron: "0 6 * * 6"   # cumartesi 06:00 UTC (09:00 TSİ)
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Yalnızca göster, yazma"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: veri-guncelle      # tüm veri iş akışları sırayla çalışır
+  cancel-in-progress: false
+
+jobs:
+  haftalik:
+    runs-on: ubuntu-latest
+    env:
+      EVDS_API_KEY: ${{ secrets.EVDS_API_KEY }}
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Bağımlılıkları kur
+        run: pip install --quiet pandas openpyxl
+
+      - name: Tarihsel veri kilidini doğrula (önce)
+        run: python scripts/check_baseline.py
+
+      - name: EVDS'den yeni haftaları ekle
+        run: python scripts/evds_update.py weekly ${{ inputs.dry_run && '--dry-run' || '' }}
+
+      - name: Tarihsel veri kilidini doğrula (sonra)
+        run: python scripts/check_baseline.py
+
+      - name: dataset dosyalarını üret
+        run: python scripts/update_data.py
+
+      - name: Commit'le
+        if: ${{ !inputs.dry_run }}
+        run: |
+          # Bu iş yalnızca şu dosyaları değiştirebilir; başka bir değişiklik varsa durur
+          allowed='^(data/raw/weekly\.xlsx|data/dataset\.json|data/dataset\.csv)$'
+          other=$(git status --porcelain | awk '{print $2}' | grep -Ev "$allowed" || true)
+          if [ -n "$other" ]; then echo "Beklenmeyen değişiklik: $other"; exit 1; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/raw/weekly.xlsx data/dataset.json data/dataset.csv
+          if git diff --staged --quiet; then
+            echo "Değişiklik yok."
+          else
+            git commit -m "EVDS haftalık veri ($(date -u +%d.%m.%Y))"
+            git push
+          fi
