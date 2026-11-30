@@ -543,7 +543,7 @@
     // [öğe bulucu, mod, İngilizce]  mod: text | html | last (son metin düğümü) | attr:ad
     [() => document.querySelector("meta[name=description]"), "attr:content",
       "Weekly analysis of the return on Turkish lira deposits in foreign currency and gold terms after exchange rate movements (2002–present)."],
-    [() => document.querySelector("h1"), "text", "Carry trade returns and TL deposit rate policy"],
+    [() => document.querySelector("h1"), "text", "TRY Deposit Returns & Dollarization Analytics"],
     [() => document.querySelector(".subtitle"), "text", "12-month net return on foreign currency converted into TL deposits, weekly, 2002–present"],
     [() => document.querySelector(".controls"), "attr:aria-label", "Analysis settings"],
     [() => $("curLabel"), "text", "Currency"],
@@ -702,7 +702,7 @@
       else if (mode === "last") { const n = lastText(el); if (n) n.textContent = v; }
       else el.setAttribute(mode.slice(5), v);
     });
-    document.title = isEN() ? "Carry Trade Analysis" : staticTR.title;
+    document.title = isEN() ? "TRY Deposit Returns & Dollarization Analytics" : staticTR.title;
     document.documentElement.lang = LANG;
     const btn = $("langBtn");
     if (btn) {

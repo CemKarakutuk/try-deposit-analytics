@@ -1,6 +1,8 @@
 # TRY Deposit Returns & Dollarization Analytics
 
-**Live site: [cemkarakutuk.github.io/TRdepositreturns](https://cemkarakutuk.github.io/trcarryreturn/)** · Türkçe ve İngilizce · *Site is bilingual (TR/EN); use the language button in the top-right corner.*
+*TL Mevduat Getirileri ve Dolarizasyon Analizi*
+
+**Live site: [cemkarakutuk.github.io/try-deposit-analytics](https://cemkarakutuk.github.io/try-deposit-analytics/)** · Türkçe ve İngilizce · *Site is bilingual (TR/EN); use the language button in the top-right corner.*
 
 An interactive, open-data study of how much return was paid on Turkish lira deposits — measured in foreign currency terms — to shift resident savers out of FX and FX-protected (KKM) deposits and to attract foreign carry trade inflows.
 
