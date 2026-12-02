@@ -92,6 +92,7 @@
     taxMode: $("taxMode").value,
     fixedTax: Math.max(0, parseFloat($("fixedTax").value) || 0) / 100,
     spread: $("spread").checked,
+    ann: $("annualize").checked,
     deflator: $("deflator").value,
   });
 
@@ -176,15 +177,17 @@
     for (let i = 0; i < S.N; i++) {
       if (buyAt(c, i) == null) continue;
       const w = Math.min(H, S.N - i);
-      if (w < minPartial(c)) break;
+      // Yıllıklandırma kapalıyken kısa dönemler de gösterilir (kümülatif değer şişmez)
+      if (w < (c.ann ? minPartial(c) : 1)) break;
       const end = i + w;
       if (exitAt(c, end) == null) continue;
       const o = outcome(i, end, c, simulate(i, end, c, false));
       const full = w === H;
+      const A = (v) => (c.ann ? annualize(v, w) : v);
       out.push({
         i, date: S.weeks[i], w, full,
-        carry: annualize(o.carry, w), tlRet: annualize(o.tlRet, w),
-        fxChg: annualize(o.fxChg, w), real: annualize(o.real, w),
+        // 52 haftalık dönemde yıllık ve kümülatif getiri aynıdır; kısa dönemler seçime göre yıllıklandırılır
+        carry: A(o.carry), tlRet: A(o.tlRet), fxChg: A(o.fxChg), real: A(o.real), ann: c.ann,
         fxRaw: o.fxChg, // dönem içinde gerçekleşen kur değişimi (yıllıklandırılmamış)
         policy: S.policy[prevMonth(S.weeks[i])] ?? null,
       });
@@ -278,8 +281,11 @@
       pct(x.carry), pct(x.tlRet), pct(x.real),
       // Kur değişimi: 12 aylık dönemde 52 haftalık değişim; kısa dönemde gerçekleşen değişim ve yıllık karşılığı
       x.full ? `${pct(x.fxChg)} (${L("52 hafta", "52 weeks")})`
-        : `${pct(x.fxRaw)} (${L(`${x.w} haftada; yıllık ${pct(x.fxChg)}`, `over ${x.w} weeks; annualised ${pct(x.fxChg)}`)})`,
-      x.full ? L("12 aylık dönem", "12-month period") : L(`${x.w} hafta, yıllıklandırılmış`, `${x.w} weeks, annualised`),
+        : x.ann ? `${pct(x.fxRaw)} (${L(`${x.w} haftada; yıllık ${pct(x.fxChg)}`, `over ${x.w} weeks; annualised ${pct(x.fxChg)}`)})`
+        : `${pct(x.fxRaw)} (${L(`${x.w} haftada`, `over ${x.w} weeks`)})`,
+      x.full ? L("12 aylık dönem", "12-month period")
+        : x.ann ? L(`${x.w} hafta, yıllıklandırılmış`, `${x.w} weeks, annualised`)
+        : L(`${x.w} hafta, kümülatif (yıllıklandırılmamış)`, `${x.w} weeks, cumulative (not annualised)`),
       x.policy == null ? "–" : pctRaw(x.policy),
     ]);
     const cur = CURRENCY[c.cur];
@@ -300,7 +306,8 @@
       { x: d, y: fullY, name: L(`Carry trade getirisi (${cur.unit} bazında)`, `Carry trade return (in ${cur.unit})`), type: "scatter", mode: "lines",
         line: { color: css("--accent"), width: 2.2 }, customdata: custom, connectgaps: false,
         hovertemplate: hov },
-      { x: d, y: partY, name: L("Devam eden dönem (yıllıklandırılmış)", "Ongoing period (annualised)"), type: "scatter", mode: "lines",
+      { x: d, y: partY, name: c.ann ? L("Devam eden dönem (yıllıklandırılmış)", "Ongoing period (annualised)")
+        : L("Devam eden dönem (bugüne kadar, kümülatif)", "Ongoing period (to date, cumulative)"), type: "scatter", mode: "lines",
         line: { color: css("--accent"), width: 2, dash: "dash" }, customdata: custom, connectgaps: false,
         hovertemplate: hov },
       // TCMB politika faizi: getiri değil, başlangıç haftasında geçerli yıllık oran (yalnızca gösterim)
@@ -361,10 +368,10 @@
     $("mainCaption").textContent = isEN()
       ? `Figure 1. 12-month net return of a carry trade from the ${cur.en} into TL deposits (in ${cur.unit}, %). ` +
         `TL rate: ${SERIES[c.ser].en} savings deposits, ${TERM[c.term].en} rollover; ${taxTxt}; ${spreadTxt}. ` +
-        `Each point shows the investment starting in that week.`
+        `Each point shows the investment starting in that week. Dashed line: periods not yet 52 weeks old, ${c.ann ? "annualised" : "cumulative return to date (not annualised)"}.`
       : `Şekil 1. ${cap(cur.tr)} ile TL mevduat carry trade'inin 12 aylık net getirisi (${cur.unit} bazında, %). ` +
         `TL faizi: ${SERIES[c.ser].tr} tasarruf mevduatı, ${TERM[c.term].tr} vadeyle yenileme; ${taxTxt}; ${spreadTxt}. ` +
-        `Her nokta, o hafta başlayan yatırımı gösterir.`;
+        `Her nokta, o hafta başlayan yatırımı gösterir. Kesikli çizgi: 52 haftası dolmamış dönemler, ${c.ann ? "yıllıklandırılmış" : "bugüne kadarki kümülatif getiri (yıllıklandırılmamış)"}.`;
     updateStats();
   }
   const cap = (s) => s.charAt(0).toLocaleUpperCase("tr-TR") + s.slice(1);
@@ -571,13 +578,15 @@
     [() => opt("deflator", "tufe"), "text", "CPI (TÜFE)"],
     [() => opt("deflator", "ufe"), "text", "PPI (Yİ-ÜFE)"],
     [() => $("spread").parentElement, "last", " FX spread"],
+    [() => $("annualize").parentElement, "last", " Annualise"],
     [() => $("showTl").parentElement, "last", " TL nominal"],
     [() => $("showReal").parentElement, "last", " Real TL"],
     [() => $("showEvents").parentElement, "last", " Events"],
     [() => document.querySelector("#bulgu h2"), "last", "Carry trade return: 12-month window"],
     [() => $("mainChart"), "attr:aria-label", "12-month carry trade return by start week"],
     [() => document.querySelector("#bulgu .chart-note"), "text",
-      "The solid line shows completed 12-month periods; the dashed line shows annualised returns for periods running 13–51 weeks (5–51 weeks for the 1-month term). " +
+      "The solid line shows completed 12-month periods; the dashed line shows the cumulative return realised to date for periods not yet 52 weeks old. " +
+      "With \"Annualise\" selected, the dashed line switches to the annualised compound return of periods running 13–51 weeks (5–51 weeks for the 1-month term). " +
       "Click a week to analyse the period from that date onwards, or zoom in to analyse the visible range. Double-click to return to the full period."],
     [() => document.querySelector("#bulgu .intro"), "text",
       "This study examines the level of return provided on Turkish lira deposits in order to shift resident investors from foreign currency " +
@@ -633,6 +642,7 @@
     [() => nth("#yontem p", 5), "html",
       "For periods shorter than 52 weeks, the annualised compound return is <em>(1 + r)<sup>52/h</sup> − 1</em> (h: weeks). " +
       "Because exchange rate volatility inflates annualised values over short periods, the main chart shows only periods of at least 13 weeks (at least 5 weeks for the 1-month term). " +
+      "Annualisation is optional on the main chart: by default the dashed line shows the cumulative return <em>r</em> realised to date for periods not yet 52 weeks old, with no minimum length; the limit above applies only when \"Annualise\" is selected. Completed 12-month periods are identical in both modes. " +
       "If the period ends in the middle of a deposit, accrued interest is included."],
     [() => nth("#yontem p", 6), "html",
       "The interest rate series are flow-based weighted averages across banks; the rate obtained by an individual investor may differ. " +
@@ -798,13 +808,13 @@
       ? ["Start week", "Length (weeks)", "Period", `Carry return ${unit} (%)`, "TL nominal return (%)", `Real TL return ${defl} (%)`, `FX change ${unit}/TL (%)`, "CBRT policy rate (%)", ...(S.dol ? DOLLAR.map((d) => d.en + " (%)") : [])]
       : ["Başlangıç haftası", "Süre (hafta)", "Dönem", `Carry getirisi ${unit} (%)`, "TL nominal getiri (%)", `Reel TL getiri ${defl} (%)`, `Kur değişimi ${unit}/TL (%)`, "TCMB politika faizi (%)", ...(S.dol ? DOLLAR.map((d) => d.tr + " (%)") : [])];
     const rows = S.series.map((x) => [isEN() ? x.date : trDate(x.date), x.w,
-      x.full ? L("12 ay", "12 months") : L("Yıllıklandırılmış", "Annualised"),
+      x.full ? L("12 ay", "12 months") : x.ann ? L("Yıllıklandırılmış", "Annualised") : L("Kümülatif (yıllıklandırılmamış)", "Cumulative (not annualised)"),
       f(x.carry), f(x.tlRet), f(x.real), f(x.fxChg), f(x.policy == null ? null : x.policy / 100),
       ...(S.dol ? DOLLAR.map((d) => f(S.dol[d.key][x.i] == null ? null : S.dol[d.key][x.i] / 100)) : [])].join(sep));
     const blob = new Blob(["\uFEFF" + [head.join(sep)].concat(rows).join("\r\n")], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `carry_${c.cur}_${c.ser}_${c.term}_${c.taxMode}${c.spread ? "" : L("_makassiz", "_nospread")}.csv`;
+    a.download = `carry_${c.cur}_${c.ser}_${c.term}_${c.taxMode}${c.spread ? "" : L("_makassiz", "_nospread")}${c.ann ? "" : L("_kumulatif", "_cumulative")}.csv`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
@@ -823,6 +833,7 @@
       recalc();
     }));
     ["term", "deflator", "spread"].forEach((id) => $(id).addEventListener("change", recalc));
+    $("annualize").addEventListener("change", () => renderMain(true)); // dönem analizi kartları iki değeri de zaten gösterir
     // Faiz serisi değişince vade, serinin kendi vadesine ayarlanır (sonra ayrıca değiştirilebilir)
     $("ser").addEventListener("change", () => { $("term").value = SERIES[$("ser").value].term; syncTermVisibility(); recalc(); });
     $("taxMode").addEventListener("change", () => { $("fixedWrap").hidden = $("taxMode").value !== "fixed"; recalc(); });

@@ -93,6 +93,7 @@
       <span class="ctl-label">Gösterim</span>
       <div class="check-row">
         <label><input type="checkbox" id="spread" checked> Kur makası</label>
+        <label><input type="checkbox" id="annualize"> Yıllıklandır</label>
         <label><input type="checkbox" id="showTl"> TL nominal</label>
         <label><input type="checkbox" id="showReal" checked> Reel TL</label>
         <label><input type="checkbox" id="showEvents" checked> Olaylar</label>
@@ -108,8 +109,8 @@
     <div id="mainChart" class="chart chart-main" role="img" aria-label="Başlangıç haftasına göre 12 aylık carry trade getirisi"></div>
     <p class="figcap below" id="mainCaption"></p>
     <p class="chart-note">
-      Düz çizgi tamamlanmış 12 aylık dönemleri, kesikli çizgi 13–51 haftadır (1 aylık vadede 5–51 haftadır) süren dönemlerin yıllıklandırılmış
-      getirisini gösterir. Bir haftaya tıklayarak o tarihten bugüne, grafiği yakınlaştırarak da görünen aralık için dönem analizini açabilirsiniz. Çift tıklama tüm döneme döner.
+      Düz çizgi tamamlanmış 12 aylık dönemleri, kesikli çizgi henüz 52 haftası dolmamış dönemlerin bugüne kadar gerçekleşen kümülatif getirisini gösterir.
+      "Yıllıklandır" seçilirse kesikli çizgi 13–51 haftadır (1 aylık vadede 5–51 haftadır) süren dönemlerin yıllık bileşik getirisine döner. Bir haftaya tıklayarak o tarihten bugüne, grafiği yakınlaştırarak da görünen aralık için dönem analizini açabilirsiniz. Çift tıklama tüm döneme döner.
     </p>
     <p class="intro">
       Bu çalışma; yerleşik yatırımcıların döviz ve kur korumalı mevduattan (KKM) Türk lirası mevduata yönlendirilmesi ile yabancı carry trade akımlarının çekilmesi amacıyla TL mevduata sağlanan getiri düzeyini incelemektedir.
@@ -175,6 +176,7 @@
         <h3>Yıllıklandırma</h3>
         <p>52 haftadan kısa dönemlerde yıllık bileşik getiri <em>(1 + r)<sup>52/h</sup> − 1</em> ile hesaplanır (h: hafta).
         Kısa dönemlerde kur oynaklığı yıllıklandırılmış değeri büyüttüğünden ana grafikte yalnızca en az 13 haftalık (1 aylık vadede en az 5 haftalık) dönemler gösterilir.
+        Ana grafikte yıllıklandırma isteğe bağlıdır: varsayılan olarak kesikli çizgi, 52 haftası dolmamış dönemlerin bugüne kadar gerçekleşen kümülatif getirisini <em>r</em> gösterir ve en kısa dönem sınırı uygulanmaz; yukarıdaki sınır yalnızca "Yıllıklandır" seçildiğinde geçerlidir. Tamamlanmış 12 aylık dönemler iki durumda da aynıdır.
         Dönem sonu bir vadenin ortasına denk gelirse işlemiş faiz tahakkuk esasıyla hesaba katılır.</p>
         <h3>Sınırlılıklar</h3>
         <p>Faiz serileri bankaların akım bazlı ağırlıklı ortalamasıdır; bireysel yatırımcının elde ettiği oran farklı olabilir.
@@ -228,6 +230,6 @@
   </div>
 </footer>
 
-<script src="assets/js/app.js?v=13"></script>
+<script src="assets/js/app.js?v=14"></script>
 </body>
 </html>
