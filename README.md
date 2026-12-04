@@ -12,7 +12,7 @@ The measure is the **net return, in the original currency, of foreign exchange c
 
 ## What the site does
 
-The main chart plots, for every start week since 2002, the 12-month net carry trade return realised over the following year. Each point answers a single question: if an investor had converted foreign currency into TL deposits that week, what would they have had twelve months later, back in the same currency?
+The main chart plots, for every start week since 2002, the 12-month net deposit carry return realised over the following year. Each point answers a single question: if an investor had converted foreign currency into TL deposits that week, what would they have had twelve months later, back in the same currency?
 
 Everything below the chart is configurable:
 

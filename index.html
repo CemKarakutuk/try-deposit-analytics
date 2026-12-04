@@ -13,7 +13,7 @@
 <meta property="og:image" content="https://cemkarakutuk.github.io/try-deposit-analytics/assets/og-preview.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="2002–2026 arasında USD carry trade'inin 12 aylık net getirisini gösteren grafik">
+<meta property="og:image:alt" content="2002–2026 arasında USD deposit carry getirisinin 12 aylık net değerini gösteren grafik">
 <meta property="og:locale" content="tr_TR">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="TL Mevduat Getirileri ve Dolarizasyon Analizi">
@@ -93,7 +93,6 @@
       <span class="ctl-label">Gösterim</span>
       <div class="check-row">
         <label><input type="checkbox" id="spread" checked> Kur makası</label>
-        <label><input type="checkbox" id="annualize"> Yıllıklandır</label>
         <label><input type="checkbox" id="showTl"> TL nominal</label>
         <label><input type="checkbox" id="showReal" checked> Reel TL</label>
         <label><input type="checkbox" id="showEvents" checked> Olaylar</label>
@@ -105,17 +104,17 @@
 <main class="wrap">
 
   <section class="block" id="bulgu">
-    <h2><span class="num">1</span>Carry trade getirisi: 12 aylık pencere</h2>
-    <div id="mainChart" class="chart chart-main" role="img" aria-label="Başlangıç haftasına göre 12 aylık carry trade getirisi"></div>
+    <h2><span class="num">1</span>Deposit carry getirisi: 12 aylık pencere</h2>
+    <div id="mainChart" class="chart chart-main" role="img" aria-label="Başlangıç haftasına göre 12 aylık deposit carry getirisi"></div>
     <p class="figcap below" id="mainCaption"></p>
     <p class="chart-note">
-      Düz çizgi tamamlanmış 12 aylık dönemleri, kesikli çizgi henüz 52 haftası dolmamış dönemlerin bugüne kadar gerçekleşen kümülatif getirisini gösterir.
-      "Yıllıklandır" seçilirse kesikli çizgi 13–51 haftadır (1 aylık vadede 5–51 haftadır) süren dönemlerin yıllık bileşik getirisine döner. Bir haftaya tıklayarak o tarihten bugüne, grafiği yakınlaştırarak da görünen aralık için dönem analizini açabilirsiniz. Çift tıklama tüm döneme döner.
+      Düz çizgi tamamlanmış 12 aylık dönemleri, kesikli çizgi henüz 52 haftası dolmamış, 13–51 haftadır (1 aylık vadede 5–51 haftadır) süren dönemlerin yıllıklandırılmış (yıllık bileşik) getirisini gösterir.
+      Bir haftaya tıklayarak o tarihten bugüne, grafiği yakınlaştırarak da görünen aralık için dönem analizini açabilirsiniz. Çift tıklama tüm döneme döner.
     </p>
     <p class="intro">
       Bu çalışma; yerleşik yatırımcıların döviz ve kur korumalı mevduattan (KKM) Türk lirası mevduata yönlendirilmesi ile yabancı carry trade akımlarının çekilmesi amacıyla TL mevduata sağlanan getiri düzeyini incelemektedir.
-      Ölçüt, TL mevduata yatırılan dövizin stopaj ve kur hareketi sonrasında aynı döviz cinsinden sağladığı net getiridir.
-      Varsayılan gösterim: toplam TL tasarruf mevduatı faizinin (TP.TRYTAS.MT06) yıllık işletildiği ABD doları carry trade'inin 12 aylık net getirisi.
+      Ölçüt, TL mevduata yatırılan dövizin stopaj ve kur hareketi sonrasında aynı döviz cinsinden sağladığı net getiridir. Bu ölçü borçlanarak kurulan bir carry trade pozisyonu değildir: tasarruf sahibinin kendi dövizini (ya da altınını) TL mevduatta değerlendirmesinin getirisidir (deposit carry).
+      Varsayılan gösterim: toplam TL tasarruf mevduatı faizinin (TP.TRYTAS.MT06) yıllık işletildiği ABD doları deposit carry'sinin 12 aylık net getirisi.
     </p>
     <div class="stats" id="stats"></div>
     <div class="toolbar">
@@ -149,10 +148,10 @@
     <h2><span class="num">3</span>Yöntem</h2>
     <div class="cols">
       <div>
-        <h3>Carry trade getirisi</h3>
+        <h3>Deposit carry getirisi</h3>
         <p>Yatırımcı başlangıç haftasında dövizini (ya da altınını) bankaya satarak TL'ye çevirir ve seçilen vadede TL mevduata yatırır.
         Vade sonunda anapara ve net faiz, o haftanın faiz oranıyla yeniden yatırılır. Dönem sonunda TL bakiye tekrar dövize çevrilir.
-        Getiri, başlangıçtaki döviz tutarına göre döviz cinsinden hesaplanır.</p>
+        Getiri, başlangıçtaki döviz tutarına göre döviz cinsinden hesaplanır. Bu ölçü borçlanarak kurulan bir carry trade pozisyonu değildir: tasarruf sahibinin kendi dövizini (ya da altınını) TL mevduatta değerlendirmesinin getirisidir (deposit carry).</p>
         <p>Faiz serisi ile vade birbirinden bağımsız seçilir. Faiz her vadede <em>bakiye × yıllık oran × gün / 365</em> olarak işler;
         vade sonunda anapara ve net faiz, o haftanın seçilen faiz serisi oranıyla yeniden yatırılır.
         Vadeler 1 ay için 4, 3 ay için 13, 6 ay için 26, 1 yıl ve daha uzun vade için 52 haftadır.
@@ -176,7 +175,7 @@
         <h3>Yıllıklandırma</h3>
         <p>52 haftadan kısa dönemlerde yıllık bileşik getiri <em>(1 + r)<sup>52/h</sup> − 1</em> ile hesaplanır (h: hafta).
         Kısa dönemlerde kur oynaklığı yıllıklandırılmış değeri büyüttüğünden ana grafikte yalnızca en az 13 haftalık (1 aylık vadede en az 5 haftalık) dönemler gösterilir.
-        Ana grafikte yıllıklandırma isteğe bağlıdır: varsayılan olarak kesikli çizgi, 52 haftası dolmamış dönemlerin bugüne kadar gerçekleşen kümülatif getirisini <em>r</em> gösterir ve en kısa dönem sınırı uygulanmaz; yukarıdaki sınır yalnızca "Yıllıklandır" seçildiğinde geçerlidir. Tamamlanmış 12 aylık dönemler iki durumda da aynıdır.
+        Ana grafikteki kesikli çizgi, 52 haftası dolmamış dönemlerin bu yolla yıllıklandırılmış getirisini gösterir; böylece tamamlanmış 12 aylık dönemlerle aynı ölçektedir. Tamamlanmış 12 aylık dönemlerde yıllık getiri dönem getirisine eşittir.
         Dönem sonu bir vadenin ortasına denk gelirse işlemiş faiz tahakkuk esasıyla hesaba katılır.</p>
         <h3>Sınırlılıklar</h3>
         <p>Faiz serileri bankaların akım bazlı ağırlıklı ortalamasıdır; bireysel yatırımcının elde ettiği oran farklı olabilir.
@@ -221,6 +220,16 @@
     <p class="meta" id="metaFiles"></p>
   </section>
 
+  <section class="block prose" id="araclar">
+    <h2><span class="num">5</span>İlgili araçlar</h2>
+    <ul class="sources">
+      <li id="toolTv"><strong><a href="https://www.tradingview.com/script/lSSCF2wR-TRY-Deposit-Carry-Trade-vs-Asset-USD-W/" target="_blank" rel="noopener">TradingView göstergesi</a>:</strong> Bu sitedeki USD bazında deposit carry getirisini TradingView'de açtığınız herhangi bir varlıkla karşılaştırır: BIST 100, hisse senetleri, altın, kripto paralar ya da endeksler.
+      Her başlangıç haftası için varlığın 12 aylık USD getirisini, aynı hafta TL mevduata yatırılan dolarınkiyle yan yana koyar.</li>
+      <li id="toolUnhedged"><strong><a href="https://cemkarakutuk.github.io/try-unhedged-carry/" target="_blank" rel="noopener">Global Unhedged TRY Carry Trade</a>:</strong> Dövizle borçlanılarak kurulan, kur riski korunmamış klasik carry trade; TLREF ve fonlama para biriminin gecelik referans faiziyle, günlük olarak hesaplanır.
+      <a href="https://cemkarakutuk.github.io/try-unhedged-carry/em.html" target="_blank" rel="noopener">EM karşılaştırması</a> sayfasında TL carry'si yedi gelişmekte olan ülke para birimiyle karşılaştırılır.</li>
+    </ul>
+  </section>
+
 </main>
 
 <footer class="site-footer">
@@ -230,6 +239,6 @@
   </div>
 </footer>
 
-<script src="assets/js/app.js?v=14"></script>
+<script src="assets/js/app.js?v=17"></script>
 </body>
 </html>
