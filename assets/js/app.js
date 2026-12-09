@@ -364,10 +364,10 @@
     $("mainCaption").textContent = isEN()
       ? `Figure 1. 12-month net deposit carry return from the ${cur.en} into TL deposits (in ${cur.unit}, %). ` +
         `TL rate: ${SERIES[c.ser].en} savings deposits, ${TERM[c.term].en} rollover; ${taxTxt}; ${spreadTxt}. ` +
-        `Each point shows the investment starting in that week. Dashed line: periods not yet 52 weeks old, annualised (compound). Not a borrowing-funded carry trade: the return on the saver's own currency placed in TL deposits.`
+        `Each point shows the investment starting in that week. Dashed line: periods not yet 52 weeks old, annualised (compound).`
       : `Şekil 1. ${cap(cur.tr)} ile TL mevduatın 12 aylık net deposit carry getirisi (${cur.unit} bazında, %). ` +
         `TL faizi: ${SERIES[c.ser].tr} tasarruf mevduatı, ${TERM[c.term].tr} vadeyle yenileme; ${taxTxt}; ${spreadTxt}. ` +
-        `Her nokta, o hafta başlayan yatırımı gösterir. Kesikli çizgi: 52 haftası dolmamış dönemler, yıllıklandırılmış (yıllık bileşik). Borçlanmalı bir carry trade değil, tasarruf sahibinin kendi dövizini TL mevduatta değerlendirmesinin getirisidir.`;
+        `Her nokta, o hafta başlayan yatırımı gösterir. Kesikli çizgi: 52 haftası dolmamış dönemler, yıllıklandırılmış (yıllık bileşik).`;
     updateStats();
   }
   const cap = (s) => s.charAt(0).toLocaleUpperCase("tr-TR") + s.slice(1);
@@ -582,7 +582,7 @@
     [() => document.querySelector("#bulgu .chart-note"), "text",
       "The solid line shows completed 12-month periods. The dashed line shows the annualised (compound) return for periods that have not yet reached 52 weeks and have run for 13–51 weeks (5–51 weeks for the 1-month term). Clicking a week opens the period analysis from that date to today; zooming in opens it for the visible range."],
     [() => nth("#bulgu .intro", 0), "text",
-      "This study looks at the net return on TL deposits in foreign currency terms, based on historical interest rates, exchange rate movements, withholding tax and the FX spread. It makes it possible to assess how TL deposits have performed against other savings options for residents and non-residents, and to analyse how this relates to deposit dollarization."],
+      "This study looks at the net return on TL deposits in foreign currency terms, based on historical interest rates, exchange rate movements, withholding tax and the FX spread. It aims to assess how TL deposits have performed against other savings options for residents and non-residents, and to model the relationship between TL deposit returns and deposit dollarization."],
     [() => nth("#bulgu .intro", 1), "text",
       "The return calculated here is not that of a carry trade position funded by borrowing. It is the net return investors earn by placing their own foreign currency or gold in TL deposits (deposit carry)."],
     [() => nth("#bulgu .intro", 2), "text",
