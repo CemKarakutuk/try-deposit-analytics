@@ -580,14 +580,13 @@
     [() => document.querySelector("#bulgu h2"), "last", "Deposit carry return: 12-month window"],
     [() => $("mainChart"), "attr:aria-label", "12-month deposit carry return by start week"],
     [() => document.querySelector("#bulgu .chart-note"), "text",
-      "The solid line shows completed 12-month periods; the dashed line shows the annualised (compound) return of periods not yet 52 weeks old, running 13–51 weeks (5–51 weeks for the 1-month term). " +
-      "Click a week to analyse the period from that date onwards, or zoom in to analyse the visible range. Double-click to return to the full period."],
-    [() => document.querySelector("#bulgu .intro"), "text",
-      "This study examines the level of return provided on Turkish lira deposits in order to shift resident investors from foreign currency " +
-      "and FX-protected deposits (KKM) into Turkish lira deposits and to attract foreign carry trade flows. The measure is the net return, " +
-      "in the original currency, of foreign currency placed in TL deposits after withholding tax and exchange rate movements. " +
-      "This measure is not a carry trade position funded by borrowing: it is the return a saver earns by placing their own foreign currency (or gold) in TL deposits (deposit carry). " +
-      "Default view: 12-month net US dollar deposit carry return, in which the total TL savings deposit rate (TP.TRYTAS.MT06) is applied annually."],
+      "The solid line shows completed 12-month periods. The dashed line shows the annualised (compound) return for periods that have not yet reached 52 weeks and have run for 13–51 weeks (5–51 weeks for the 1-month term). Clicking a week opens the period analysis from that date to today; zooming in opens it for the visible range."],
+    [() => nth("#bulgu .intro", 0), "text",
+      "This study looks at the net return on TL deposits in foreign currency terms, based on historical interest rates, exchange rate movements, withholding tax and the FX spread. It makes it possible to assess how TL deposits have performed against other savings options for residents and non-residents, and to analyse how this relates to deposit dollarization."],
+    [() => nth("#bulgu .intro", 1), "text",
+      "The return calculated here is not that of a carry trade position funded by borrowing. It is the net return investors earn by placing their own foreign currency or gold in TL deposits (deposit carry)."],
+    [() => nth("#bulgu .intro", 2), "text",
+      "Default view: the 12-month net deposit carry return in US dollars, using the weighted average TL savings deposit rate across all maturities (TP.TRYTAS.MT06) applied to a one-year deposit."],
     [() => $("dlMain"), "text", "Download chart data (CSV)"],
     [() => document.querySelector("#donem h2"), "last", "Period analysis"],
     [() => document.querySelector("#donem .lead"), "text",
@@ -612,62 +611,31 @@
     [() => nth("#yontem h3", 5), "text", "Limitations"],
     [() => nth("#yontem h3", 6), "text", "Deposit dollarization"],
     [() => nth("#yontem p", 0), "html",
-      "At the start week, the investor sells foreign currency (or gold) to the bank, converts it into TL and places it in a TL deposit of the selected term. " +
-      "At maturity, principal and net interest are reinvested at that week's interest rate. At the end of the period, the TL balance is converted back into foreign currency. " +
-      "The return is calculated in foreign currency terms relative to the initial foreign currency amount. This measure is not a carry trade position funded by borrowing: it is the return a saver earns by placing their own foreign currency (or gold) in TL deposits (deposit carry)."],
+      "In the start week, the investor sells their foreign currency (or gold) to the bank for TL and puts it in a TL deposit with the selected term. At the end of the period, the TL balance is converted back into foreign currency, and the return is calculated in foreign currency against the starting amount."],
     [() => nth("#yontem p", 1), "html",
-      "The interest rate series and the term are chosen independently. Interest accrues on each deposit as <em>balance × annual rate × days / 365</em>; " +
-      "at maturity, principal and net interest are reinvested at that week's rate of the selected series. " +
-      "Terms are 4 weeks for 1 month, 13 for 3 months, 26 for 6 months and 52 for 1 year and longer. " +
-      "In the default view, the total (all maturities) series is applied annually: a single 52-week deposit is opened at the start week's rate, " +
-      "interest accrues once at maturity and the \"up to 1 year\" withholding tax rate applies. " +
-      "When a rate series is selected, the term is set to that series' own maturity and can be changed separately."],
+      "The rate series and the term can be chosen separately. Interest on each deposit accrues as <em>balance × annual rate × days / 365</em>; at maturity, principal and net interest are reinvested at that week's rate for the selected series. In the default view, the total (all maturities) series is rolled over once a year: a single 52-week deposit is opened at the start week's rate, interest is paid once at maturity, and the \"up to 1 year\" withholding tax rate applies. Selecting a rate series sets the term to that series' own maturity."],
     [() => nth("#yontem p", 2), "html",
-      "For each deposit, the withholding tax rate in force on the date the deposit is opened or rolled over is deducted from gross interest. " +
-      "The tax bracket follows the selected term: \"up to 6 months\" for 1-, 3- and 6-month terms, " +
-      "\"up to 1 year\" for the 1-year term, and \"longer than 1 year\" for longer terms."],
+      "For each deposit, the withholding tax rate in force on the day it is opened or rolled over is deducted from gross interest. The tax bracket depends on the selected term."],
     [() => nth("#yontem p", 3), "html",
-      "With the FX spread enabled, entry uses the CBRT foreign exchange buying rate (foreign currency is sold to the bank) and exit uses the selling rate " +
-      "(foreign currency is bought from the bank). When disabled, the buying rate is used at both ends. Spreads applied by banks are usually wider than the CBRT spread. " +
-      "No spread is applied to gold, for which a single price is used."],
+      "With the FX spread on, entry is at the CBRT buying rate and exit at the selling rate. With it off, the buying rate is used at both ends. Gold has a single price, so no spread applies."],
     [() => nth("#yontem p", 4), "html",
-      "The real TL return is calculated as <em>(1 + nominal TL return) ÷ (1 + period inflation) − 1</em>. " +
-      "Period inflation is derived from the index values of the months containing the start and end weeks. " +
-      "No real return is calculated for months whose index has not yet been released."],
+      "<em>(1 + nominal TL return) ÷ (1 + period inflation) − 1</em>. Period inflation comes from the index values of the months in which the start and end weeks fall. The price index can be set to CPI or PPI."],
     [() => nth("#yontem p", 5), "html",
-      "For periods shorter than 52 weeks, the annualised compound return is <em>(1 + r)<sup>52/h</sup> − 1</em> (h: weeks). " +
-      "Because exchange rate volatility inflates annualised values over short periods, the main chart shows only periods of at least 13 weeks (at least 5 weeks for the 1-month term). " +
-      "On the main chart, the dashed line shows the return of periods not yet 52 weeks old annualised this way, so it is on the same scale as completed 12-month periods. For completed 12-month periods the annual return equals the period return. " +
-      "If the period ends in the middle of a deposit, accrued interest is included."],
+      "For periods shorter than 52 weeks, the annual compound return is <em>(1 + r)<sup>52/h</sup> − 1</em> (h: weeks). Over short periods, exchange rate volatility inflates the annualised figure and distorts the analysis, so only periods of at least 13 weeks (at least 5 weeks for the 1-month term) are shown. The dashed line on the main chart shows the return of periods not yet 52 weeks old, annualised this way."],
     [() => nth("#yontem p", 6), "html",
-      "The interest rate series are flow-based weighted averages across banks; the rate obtained by an individual investor may differ. " +
-      "Transaction taxes on foreign currency purchases and bank fees are not included. " +
-      "When EVDS weekly exchange rates are downloaded as weekly averages, entry and exit rates may deviate from actual transaction rates, especially in weeks of currency shocks."],
+      "The rate series are flow-based weighted averages across banks, so an individual saver may get a different rate. Taxes on buying foreign currency and bank fees are not included. Because EVDS weekly exchange rates are downloaded as weekly averages, entry and exit rates can differ from the rates actually traded, especially in weeks with currency shocks."],
     [() => nth("#yontem p", 7), "html",
-      "Four indicators can be shown on the right axis, using the weekly deposit stock of residents: " +
-      "<em>Deposit Dollarization = FX ÷ Total × 100</em> (P/N); " +
-      "<em>Deposit Dollarization (Incl. KKM) = (FX + KKM) ÷ Total × 100</em> ((P+Q)/N); " +
-      "<em>Individual Deposit Dollarization = Household FX ÷ (Household TL + Household FX) × 100</em> (T/(R+T)); " +
-      "<em>Corporate Deposit Dollarization = Corporate FX ÷ (Corporate TL + Corporate FX) × 100</em> (U/(S+U)). " +
-      "Precious metal deposits are already part of FX deposits and KKM is already part of total (TL) deposits, so neither is added twice. " +
-      "The KKM-inclusive series (dashed) starts with the scheme in December 2021; after its last observation (August 2026) KKM counts as zero, so it equals deposit dollarization. " +
-      "Household and corporate breakdowns are available from June 2024."],
+      "The four indicators on the right axis are calculated from residents' weekly deposit stock: <em>Deposit Dollarization = FX ÷ Total × 100</em> (P/N); <em>Deposit Dollarization (Incl. KKM) = (FX + KKM) ÷ Total × 100</em> ((P+Q)/N); <em>Individual Deposit Dollarization = Household FX ÷ (Household TL + Household FX) × 100</em> (T/(R+T)); <em>Corporate Deposit Dollarization = Corporate FX ÷ (Corporate TL + Corporate FX) × 100</em> (U/(S+U)). The KKM-inclusive series (dashed) is calculated from December 2021, when the scheme started. Last observation: August 2026."],
     [() => document.querySelector("#araclar h2"), "last", "Related tools"],
     [() => $("toolTv"), "html",
-      "<strong><a href=\"https://www.tradingview.com/script/lSSCF2wR-TRY-Deposit-Carry-Trade-vs-Asset-USD-W/\" target=\"_blank\" rel=\"noopener\">TradingView indicator</a>:</strong> Compares this site's deposit carry return in US dollars with any asset you open on TradingView: BIST 100, stocks, gold, cryptocurrencies or indices. " +
-      "For each start week it sets the asset's 12-month US dollar return beside that of dollars placed in TL deposits in the same week."],
+      "<strong><a href=\"https://www.tradingview.com/script/lSSCF2wR-TRY-Deposit-Carry-Trade-vs-Asset-USD-W/\" target=\"_blank\" rel=\"noopener\">TradingView indicator</a>:</strong> Compares this model's US dollar deposit carry return (1-month deposit rate, compounded) with any asset you open on TradingView: global indices, any stock on the platform, gold, cryptocurrencies and more. On the weekly chart, for each start week it sets the asset's 12-month US dollar return beside the return on dollars put into TL deposits that week."],
     [() => $("toolUnhedged"), "html",
       "<strong><a href=\"https://cemkarakutuk.github.io/try-unhedged-carry/\" target=\"_blank\" rel=\"noopener\">Global Unhedged TRY Carry Trade</a>:</strong> The classic carry trade funded by borrowing in foreign currency, without hedging the exchange rate risk; calculated daily with TLREF and the funding currency's overnight reference rate. " +
       "The <a href=\"https://cemkarakutuk.github.io/try-unhedged-carry/em.html\" target=\"_blank\" rel=\"noopener\">EM comparison</a> page compares TRY carry with seven emerging-market currencies."],
     [() => document.querySelector("#veri h2"), "last", "Data and sources"],
     [() => $("dataScopeTitle"), "text", "Data selection and scope"],
     [() => $("dataScope"), "text",
-      "TLREF, which is widely used in studies focusing on institutional derivative models, has no history extending before 2018/2019. " +
-      "To extend the time series without interruption back to the early 2000s and to compare different macroeconomic regimes, " +
-      "this study uses the weighted average TL savings deposit rates published in CBRT EVDS (TP.TRYTAS.MT series). " +
-      "The study aims to capture, on the one hand, the actual opportunity cost faced by residents in deciding to switch from foreign currency deposits and KKM " +
-      "into Turkish lira and, on the other, the cash carry dynamics realised through deposit liabilities (non-resident deposit inflows) " +
-      "under the financial account of the balance of payments."],
+      "TLREF, widely used in studies of institutional derivative models, has no history before 2018/2019. To extend the series without gaps back to the early 2000s and compare different macroeconomic regimes, this study uses the weighted average TL savings deposit rates published in CBRT EVDS (TP.TRYTAS.MT series). It aims to capture both the actual opportunity cost residents face when deciding whether to move from FX deposits and KKM into Turkish lira, and the cash carry dynamics that run through deposit liabilities in the financial account of the balance of payments (non-resident deposit inflows)."],
     [() => nth(".sources li", 0), "html", "<strong>Deposit rates:</strong> CBRT EVDS, TL savings deposit interest rates (flow, weekly), TP.TRYTAS.MT01–MT06."],
     [() => nth(".sources li", 1), "html", "<strong>Exchange rates:</strong> CBRT EVDS, USD, EUR and GBP foreign exchange buying and selling rates (weekly), TP.DK.*.A.YTL and TP.DK.*.S.YTL."],
     [() => nth(".sources li", 2), "html", "<strong>Gold (gram):</strong> ICE, XAU/TRY (commodity CFD), weekly price in TL per gram."],

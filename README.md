@@ -4,28 +4,28 @@
 
 **Live site: [cemkarakutuk.github.io/try-deposit-analytics](https://cemkarakutuk.github.io/try-deposit-analytics/)** · Türkçe ve İngilizce · *Site is bilingual (TR/EN); use the language button in the top-right corner.*
 
-An interactive, open-data study of how much return was paid on Turkish lira deposits — measured in foreign currency terms — to shift resident savers out of FX and FX-protected (KKM) deposits and to attract foreign carry trade inflows.
+An open-data model of the return on Turkish lira deposits, measured in foreign currency. It aims to capture two things: the actual opportunity cost residents face when deciding whether to move from FX deposits and KKM into Turkish lira, and the cash carry dynamics that run through deposit liabilities in the financial account of the balance of payments (non-resident deposit inflows).
 
-The measure is the **net return, in the original currency, of foreign exchange converted into TL deposits**, after withholding tax and exchange rate movement. Weekly, from January 2002 to the present (1,300 observations as of the latest update).
+The measure is the **net return on foreign currency placed in TL deposits**, after withholding tax and exchange rate movements, in that same currency. It is not a carry trade position funded by borrowing; for that, see [Global Unhedged TRY Carry Trade](https://cemkarakutuk.github.io/try-unhedged-carry/). It is the return savers earn by putting their own foreign currency (or gold) into TL deposits: deposit carry. Weekly, from January 2002.
 
 ![Preview](assets/og-preview.png)
 
 ## What the site does
 
-The main chart plots, for every start week since 2002, the 12-month net deposit carry return realised over the following year. Each point answers a single question: if an investor had converted foreign currency into TL deposits that week, what would they have had twelve months later, back in the same currency?
+The main chart shows, for every start week since 2002, the 12-month net deposit carry return: foreign currency converted into TL deposits that week and converted back twelve months later. The solid line shows completed 12-month periods. The dashed line shows the annualised (compound) return for periods that have not yet reached 52 weeks and have run for 13–51 weeks (5–51 weeks for the 1-month term).
 
-Everything below the chart is configurable:
+The settings above the chart:
 
 | Setting | Options |
 | --- | --- |
 | Base currency | USD, EUR, GBP, gold (TL/gram) |
 | TL rate series | Total (all maturities), up to 1 / 3 / 6 months, up to 1 year, 1 year and longer |
-| Term (rollover) | 1, 3, 6 months, 1 year, longer — shown only for the total series |
+| Term (rollover) | 1, 3, 6 months, 1 year, longer; shown only for the total series (other series use their own maturity) |
 | Withholding tax | Rates in force at the time, a fixed rate, or gross (no tax) |
 | Inflation measure | CPI (TÜFE) or domestic PPI (Yİ-ÜFE) |
 | Display | FX spread, TL nominal return, real TL return, policy rate, event markers, and four deposit dollarization indicators on a secondary % axis (off by default) |
 
-Clicking a week — or zooming into a range — opens a period analysis with cumulative and annualised returns, the closing value, the FX move, total withholding tax paid, and a deposit-by-deposit breakdown of interest, tax and balance. Chart data and the combined dataset can be downloaded as CSV.
+Clicking a week opens the period analysis from that date to today; zooming in opens it for the visible range. It shows cumulative and annualised returns, the closing value, the FX move, total withholding tax paid, and a deposit-by-deposit breakdown of interest, tax and balance. Chart data and the combined dataset can be downloaded as CSV.
 
 ## Method
 
@@ -33,13 +33,17 @@ Interest accrues on each deposit as `balance × annual rate × days / 365` and i
 
 The default view applies the total TL savings deposit rate (`TP.TRYTAS.MT06`) annually: a single 52-week deposit opened at the start week's rate, with interest accruing once at maturity.
 
-Real returns are `(1 + nominal TL return) ÷ (1 + period inflation) − 1`. Periods shorter than 52 weeks are annualised as `(1 + r)^(52/h) − 1`; the main chart shows only periods of at least 13 weeks (5 weeks for the 1-month term), because exchange rate volatility inflates annualised figures over very short windows.
+Real returns are `(1 + nominal TL return) ÷ (1 + period inflation) − 1`, using the index values of the months in which the start and end weeks fall (CPI or domestic PPI).
+
+Periods shorter than 52 weeks are annualised as `(1 + r)^(52/h) − 1` (h: weeks). Over short periods exchange rate volatility inflates the annualised figure, so the main chart shows only periods of at least 13 weeks (5 weeks for the 1-month term). The dashed line is always annualised this way; there is no cumulative mode on the main chart.
+
+The model assumes no interest on the foreign currency or gold side. The comparison is with what savers hold instead (FX deposits and gold), not with a funding rate.
 
 Full methodology, assumptions and limitations are documented on the site.
 
 ### Why deposit rates rather than TLREF
 
-TLREF, commonly used in institutional carry trade models, has no history before 2018/2019. To extend the series back to the early 2000s and compare different macroeconomic regimes, this study uses the CBRT's weighted-average TL savings deposit rates (`TP.TRYTAS.MT` series) instead. These capture both the actual opportunity cost faced by residents deciding whether to switch out of FX and KKM deposits, and the cash carry dynamics realised through deposit liabilities in the financial account of the balance of payments.
+TLREF, widely used in studies of institutional derivative models, has no history before 2018/2019. To extend the series without gaps back to the early 2000s and compare different macroeconomic regimes, this study uses the CBRT's weighted average TL savings deposit rates (`TP.TRYTAS.MT` series).
 
 ### Deposit dollarization indicators
 
@@ -54,13 +58,9 @@ Computed weekly from the CBRT Weekly Money and Banking Statistics (deposits of r
 
 N total (`TP.HPBITABLO2.2`), P FX (`.6`), Q KKM, R / S TL households / corporates (`.4` / `.5`), T / U FX households / corporates (`.7` / `.8`). Precious metals are already inside FX deposits and KKM is already inside total (TL) deposits, so neither is counted twice. The KKM-inclusive series (dashed) starts in December 2021; after KKM's last observation (14 August 2026) KKM counts as zero, so the series equals plain dollarization. Household and corporate breakdowns start in June 2024. Missing observations are gaps; if EVDS has not yet published the latest one or two weeks, the previous week's value is shown and flagged in the tooltip (`dollarization.carried` in `dataset.json`).
 
-## Context: deposit dollarisation
+## Context: deposit dollarization
 
-The chart below shows why the question matters. Foreign currency deposits held between 40% and 55% of total deposits for most of the 2010s, peaked above 70% in mid-2022 once FX-protected deposits (KKM) are counted, and have since fallen back to around 39%. The period in which carry returns turned sharply negative — 2021 through mid-2023 — is the same period in which dollarisation accelerated.
-
-![Deposit dollarisation: FX and KKM share of total deposits](assets/dolarizasyon.png)
-
-*FX deposits are converted at their TL equivalent; KKM data begin in February 2022. Banking sector total (groups 2+5+8). Source: BDDK. Last observation: 11 September 2026.*
+On the site's own EVDS series, FX deposits were about 30–40% of residents' total deposits in the early 2010s and around 50% by 2019–2020, peaking at 66.4% in December 2021. Counting KKM as FX, the share peaked at 72.3% in June 2022. It has since fallen back to about 37%. Start weeks from 2020 to mid-2023 mostly produced negative deposit carry returns, the same years in which dollarization rose.
 
 ## Data sources
 
@@ -124,7 +124,12 @@ python scripts/update_data.py
 
 ## Notes and limitations
 
-Deposit rate series are flow-based weighted averages across banks, so the rate an individual investor obtains may differ. Transaction taxes on foreign currency purchases and bank fees are not modelled, and bank spreads are typically wider than the CBRT spread used here. EVDS weekly exchange rates are downloaded as weekly averages, so entry and exit rates can deviate from actual transaction rates, most visibly in weeks of currency shocks. The policy rate series is monthly and end-of-month, so each week shows the rate in force at the start of its month; it is displayed for context only and does not enter any calculation.
+Deposit rate series are flow-based weighted averages across banks, so the rate an individual investor obtains may differ. Taxes on buying foreign currency and bank fees are not included, and bank spreads are usually wider than the CBRT spread used here. Because EVDS weekly exchange rates are downloaded as weekly averages, entry and exit rates can differ from the rates actually traded, especially in weeks with currency shocks. The policy rate series is monthly and end-of-month, so each week shows the rate in force at the start of its month; it is displayed for context only and does not enter any calculation.
+
+## Related tools
+
+- **[TradingView indicator](https://www.tradingview.com/script/lSSCF2wR-TRY-Deposit-Carry-Trade-vs-Asset-USD-W/)**: compares this model's US dollar deposit carry return with any asset you open on TradingView (global indices, any stock on the platform, gold, cryptocurrencies and more). On the weekly chart, for each start week it sets the asset's 12-month US dollar return beside the return on dollars put into TL deposits that week.
+- **[Global Unhedged TRY Carry Trade](https://cemkarakutuk.github.io/try-unhedged-carry/)**: the classic carry trade funded by borrowing in foreign currency, without hedging the exchange rate risk, calculated daily with TLREF and the funding currency's overnight reference rate. The [EM comparison](https://cemkarakutuk.github.io/try-unhedged-carry/em.html) page compares TRY carry with seven emerging-market currencies.
 
 ## License
 
