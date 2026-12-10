@@ -410,10 +410,17 @@
     let i = 0; while (i < S.N && buyAt(c, i) == null) i++; return i;
   }
 
+  // Seçili varlığın çıkış fiyatı olan son hafta (ör. altın verisi kurdan önce bitebilir)
+  function lastValidEnd(c) {
+    let i = S.N; while (i > 0 && exitAt(c, i) == null) i--; return i;
+  }
+
   function setPeriod(i0, i1, fromChart) {
     const c = cfg();
-    i0 = Math.max(firstValidStart(c), Math.min(i0, S.N - 1));
-    i1 = Math.max(i0 + 1, Math.min(i1, S.N));
+    const iMax = lastValidEnd(c);
+    S.wantEnd = i1; // istenen bitiş: varlık değişince yeniden kullanılır
+    i0 = Math.max(firstValidStart(c), Math.min(i0, iMax - 1));
+    i1 = Math.max(i0 + 1, Math.min(i1, iMax));
     S.period = { i0, i1 };
     $("pStart").value = S.weeks[i0];
     $("pEnd").value = S.weeks[i1];
@@ -869,7 +876,7 @@
 
   function recalc() {
     renderMain(true);
-    setPeriod(S.period.i0, S.period.i1);
+    setPeriod(S.period.i0, S.wantEnd ?? S.period.i1);
   }
 
   // ── Başlatma ──────────────────────────────────────────────────────────
