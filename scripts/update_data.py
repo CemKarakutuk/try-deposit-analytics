@@ -10,7 +10,7 @@ güncel hâlini yüklemektir:
                              (TP.HPBITABLO2.2–.8) ve KKM (Q sütunu, elle; sona erdi)
     monthly   EVDS aylık:    TÜFE (TP.GENENDEKS.T1), Yİ-ÜFE (TP.TUFE1YI.T1),
                              politika faizi (TP.BISPOLFAIZ.TUR)
-    gold      TradingView haftalık XAU/TRY (gram), "close" sütunu kullanılır (elle)
+    gold      TradingView haftalık XAU/TRY (gram): yalnızca "time" ve "close" sütunları (elle)
     stopaj    Stopaj oranları tablosu (elle)
 
 weekly ve monthly dosyalarına yeni gözlemler scripts/evds_update.py ile EVDS API'sinden
@@ -127,21 +127,17 @@ def load_monthly(path):
 
 
 def load_gold(path):
-    """TradingView haftalık XAU/TRY: 'time' ve 'close' sütunları.
+    """gold.csv: iki sütun, 'time' (TradingView haftalık mumunun pazartesi tarihi)
+    ve 'close' (o haftanın kapanışı, TL/gram). Başka sütun okunmaz.
 
-    TradingView haftalık mumu hafta başı (pazartesi) tarihiyle etiketler; 'close'
-    o haftanın kapanışıdır. EVDS ise haftayı cuma tarihiyle etiketlediği için
-    altın tarihleri aynı haftanın cumasına taşınır.
+    EVDS haftayı cuma tarihiyle etiketlediği için altın tarihleri aynı haftanın
+    cumasına taşınır. Boş satırlar ve kapanışı yazılmamış satırlar atlanır.
     """
     df = read_table(path)
-    cols = {c.lower().strip(): c for c in df.columns}
-    if "time" in cols and "close" in cols:
-        t, v = cols["time"], cols["close"]
-    elif df.shape[1] >= 2:                     # başlıksız iki sütunlu eski biçim
-        df = read_table(path, header=None)
-        t, v = df.columns[0], df.columns[1]
-    else:
+    cols = {str(c).lower().strip(): c for c in df.columns}
+    if "time" not in cols or "close" not in cols:
         sys.exit(f"{path.name}: 'time' ve 'close' sütunları bulunamadı.")
+    t, v = cols["time"], cols["close"]
 
     out = pd.DataFrame({"d": pd.to_datetime(df[t], errors="coerce"),
                         "XAU": pd.to_numeric(df[v], errors="coerce")}).dropna()

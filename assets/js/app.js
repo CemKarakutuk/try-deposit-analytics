@@ -362,15 +362,14 @@
       : c.taxMode === "fixed" ? L(`sabit ${fixedTxt} stopaj`, `fixed ${fixedTxt} withholding tax`) : L("stopajsız", "no withholding tax");
     const spreadTxt = cur.spread ? (c.spread ? L("kur makası dahil", "FX spread included") : L("kur makası hariç", "FX spread excluded")) : L("tek fiyat", "single price");
     $("mainCaption").textContent = isEN()
-      ? `Figure 1. 12-month net deposit carry return from the ${cur.en} into TL deposits (in ${cur.unit}, %). ` +
+      ? `Figure 1. 12-month net deposit carry return on TL deposits in ${cur.en} terms (in ${cur.unit}, %). ` +
         `TL rate: ${SERIES[c.ser].en} savings deposits, ${TERM[c.term].en} rollover; ${taxTxt}; ${spreadTxt}. ` +
         `Each point shows the investment starting in that week. Dashed line: periods not yet 52 weeks old, annualised (compound).`
-      : `Şekil 1. ${cap(cur.tr)} ile TL mevduatın 12 aylık net deposit carry getirisi (${cur.unit} bazında, %). ` +
+      : `Şekil 1. TL mevduatın ${cur.tr} cinsinden 12 aylık net deposit carry getirisi (${cur.unit} bazında, %). ` +
         `TL faizi: ${SERIES[c.ser].tr} tasarruf mevduatı, ${TERM[c.term].tr} vadeyle yenileme; ${taxTxt}; ${spreadTxt}. ` +
         `Her nokta, o hafta başlayan yatırımı gösterir. Kesikli çizgi: 52 haftası dolmamış dönemler, yıllıklandırılmış (yıllık bileşik).`;
     updateStats();
   }
-  const cap = (s) => s.charAt(0).toLocaleUpperCase("tr-TR") + s.slice(1);
 
   function describe(vals) {
     const v = vals.filter((x) => x != null && isFinite(x));
@@ -628,7 +627,7 @@
     [() => nth("#yontem p", 4), "html",
       "<em>(1 + nominal TL return) ÷ (1 + period inflation) − 1</em>. Period inflation comes from the index values of the months in which the start and end weeks fall. The price index can be set to CPI or PPI."],
     [() => nth("#yontem p", 5), "html",
-      "For periods shorter than 52 weeks, the annual compound return is <em>(1 + r)<sup>52/h</sup> − 1</em> (h: weeks). Over short periods, exchange rate volatility inflates the annualised figure and distorts the analysis, so only periods of at least 13 weeks (at least 5 weeks for the 1-month term) are shown. The dashed line on the main chart shows the return of periods not yet 52 weeks old, annualised this way."],
+      "For periods shorter than 52 weeks, the annual compound return is <em>(1 + r)<sup>52/h</sup> − 1</em> (h: weeks). Over short periods, exchange rate volatility inflates the annualised figure and distorts the analysis, so periods of at least 13 weeks (at least 5 weeks for the 1-month term) are shown. The dashed line on the main chart shows the return of periods not yet 52 weeks old, annualised this way."],
     [() => nth("#yontem p", 6), "html",
       "The rate series are flow-based weighted averages across banks, so an individual saver may get a different rate. Taxes on buying foreign currency and bank fees are not included. Because EVDS weekly exchange rates are downloaded as weekly averages, entry and exit rates can differ from the rates actually traded, especially in weeks with currency shocks."],
     [() => nth("#yontem p", 7), "html",
