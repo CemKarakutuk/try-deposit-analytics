@@ -72,7 +72,7 @@ On the site's own EVDS series, FX deposits were about 30–40% of residents' tot
 | Policy rate (`TP.BISPOLFAIZ.TUR`) | BIS, via CBRT EVDS | Monthly |
 | Resident deposits, `TP.HPBITABLO2.2`–`.8` (total, TL, FX; households, corporates) | CBRT EVDS | Weekly |
 | KKM stock (column Q) | Entered manually; scheme ended, new weeks are 0 | Weekly, Dec 2021 – Aug 2026 |
-| Gold, XAU/TRY per gram (close) | ICE, via TradingView | Weekly |
+| Gold, TL per gram (close) | ICE, entered by hand | Weekly |
 | Withholding tax rates | Council of Ministers and Presidential decisions, Official Gazette | 12 regimes since 2002 |
 
 ## Repository layout
@@ -100,7 +100,7 @@ scripts/xlsx_sheet.py            Minimal xlsx reader/appender (keeps the files' 
 | --- | --- | --- |
 | `weekly.xlsx` | EVDS: `TP.TRYTAS.MT01`–`MT06` (B–G), USD/EUR/GBP buying and selling (H–M), resident deposits `TP.HPBITABLO2.2/.3/.6` (N–P), KKM (Q), `TP.HPBITABLO2.4/.5/.7/.8` (R–U) | `evds-haftalik.yml`, every Saturday 09:00 TRT |
 | `monthly.xlsx` | EVDS: CPI, domestic PPI, policy rate (codes are read from the file) | `evds-aylik.yml`, on the 5th and 20th of each month |
-| `gold.csv` | TradingView XAU/TRY weekly closes, two columns: `time` (Monday of the week) and `close` | You, by upload |
+| `gold.csv` | Gram gold in TL, weekly closes, two columns: `time` (Monday of the week) and `close` | You, by upload |
 | `stopaj.xlsx` | Withholding tax schedule; add a row when a new regime takes effect | You, by upload |
 
 **Append-only.** The EVDS workflows only add rows for finished weeks/months and fill cells that were empty because EVDS had not yet published them (rates and deposits arrive with a lag; the policy rate too). Existing values are never overwritten, resampled or interpolated, and missing historical cells stay missing. New weekly rows get `0` in the KKM column. Only the worksheet XML is edited, so styles, column widths and the EVDS notes block below the data are preserved. Each run re-reads a few overlapping periods from EVDS and compares them with the stored history; a systematic mismatch (wrong code, unit, aggregation or date label) stops the run before anything is written. Archived history is not downloaded again.

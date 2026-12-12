@@ -157,7 +157,7 @@
         Dönem sonunda TL bakiye tekrar dövize çevrilir ve getiri, başlangıçtaki döviz tutarına göre döviz cinsinden hesaplanır.</p>
         <p>Faiz serisi ile vade birbirinden bağımsız seçilebilir. Faiz her vadede <em>bakiye × yıllık oran × gün / 365</em> olarak işler;
         vade sonunda anapara ve net faiz, o haftanın seçilen faiz serisi oranıyla yeniden yatırılır.
-        Varsayılan gösterimde toplam (tüm vadeler) faiz serisi yıllık işletilir: başlangıç haftasının oranıyla 52 haftalık tek bir mevduat açılır, faiz vade sonunda bir kez tahakkuk eder ve "1 yıla kadar" stopajı uygulanır.
+        Varsayılan gösterimde toplam (tüm vadeler) faiz serisi yıllık işletilir: başlangıç haftasının oranıyla 52 haftalık tek bir mevduat açılır, faiz vade sonunda bir kez ödenir ve "1 yıla kadar" stopajı uygulanır.
         Bir faiz serisi seçildiğinde vade, serinin kendi vadesine göre ayarlanır.
         "1 yıldan uzun" vade 53 haftalık (371 günlük) mevduatla işletilir; 12 aylık pencere vadeden bir hafta önce kapandığı için o tarihe kadar işlemiş faiz hesaba katılır.</p>
         <h3>Stopaj</h3>
@@ -180,13 +180,13 @@
         <h3>Sınırlılıklar</h3>
         <p>Faiz serileri bankaların akım bazlı ağırlıklı ortalamasıdır; bireysel yatırımcının elde ettiği oran farklı olabilir.
         Döviz alımındaki işlem vergileri ve banka komisyonları modele dahil değildir.
-        EVDS haftalık kurları hafta ortalaması olarak indirildiğinde giriş ve çıkış kuru, gerçek işlem kurundan sapabilir; bu etki özellikle kur şoku haftalarında belirginleşir.</p>
+        EVDS haftalık kurları hafta ortalaması olarak indirildiği için giriş ve çıkış kuru, gerçek işlem kurundan sapabilir; bu etki özellikle kur şoku haftalarında belirginleşir.</p>
         <h3>Mevduat dolarizasyonu</h3>
         <p>Sağ eksende gösterilebilen dört gösterge, yurt içi yerleşiklerin haftalık mevduat stokundan hesaplanır:
-        <em>Mevduat Dolarizasyonu = YP ÷ Toplam × 100</em> (P/N);
-        <em>Mevduat Dolarizasyonu (KKM Dahil) = (YP + KKM) ÷ Toplam × 100</em> ((P+Q)/N);
-        <em>Gerçek Kişi Mevduat Dolarizasyonu = Gerçek kişi YP ÷ (Gerçek kişi TL + Gerçek kişi YP) × 100</em> (T/(R+T));
-        <em>Tüzel Kişi Mevduat Dolarizasyonu = Tüzel kişi YP ÷ (Tüzel kişi TL + Tüzel kişi YP) × 100</em> (U/(S+U)).
+        <em>Mevduat Dolarizasyonu = YP ÷ Toplam × 100</em> (TP.HPBITABLO2.6 ÷ TP.HPBITABLO2.2);
+        <em>Mevduat Dolarizasyonu (KKM Dahil) = (YP + KKM) ÷ Toplam × 100</em> ((TP.HPBITABLO2.6 + KKM) ÷ TP.HPBITABLO2.2);
+        <em>Gerçek Kişi Mevduat Dolarizasyonu = Gerçek kişi YP ÷ (Gerçek kişi TL + Gerçek kişi YP) × 100</em> (TP.HPBITABLO2.7 ÷ (TP.HPBITABLO2.4 + TP.HPBITABLO2.7));
+        <em>Tüzel Kişi Mevduat Dolarizasyonu = Tüzel kişi YP ÷ (Tüzel kişi TL + Tüzel kişi YP) × 100</em> (TP.HPBITABLO2.8 ÷ (TP.HPBITABLO2.5 + TP.HPBITABLO2.8)).
         KKM dahil seri (kesikli çizgi) uygulamanın başladığı Aralık 2021'den itibaren hesaplanır. Son gözlem: Ağustos 2026.</p>
       </div>
     </div>
@@ -200,11 +200,11 @@
     TCMB EVDS'de yayımlanan ağırlıklı ortalama TL tasarruf mevduatı faizleri (TP.TRYTAS.MT serileri) kullanıldı.
     Çalışma bir yandan yurt içi yerleşiklerin döviz mevduatı ve KKM'den Türk lirasına geçiş kararlarındaki fiili fırsat maliyetini,
     diğer yandan ödemeler dengesi finans hesabı altındaki mevduat yükümlülükleri (yurt dışı yerleşiklerin mevduat girişleri)
-    üzerinden gerçekleşen nakit carry dinamiklerini yansıtmayı amaçlamaktadır.</p>
+    üzerinden gerçekleşen TL mevduat carry dinamiklerini yansıtmayı amaçlamaktadır.</p>
     <ul class="sources">
       <li><strong>Mevduat faizleri:</strong> TCMB EVDS, TL tasarruf mevduatı faiz oranları (akım, haftalık), TP.TRYTAS.MT01–MT06.</li>
       <li><strong>Döviz kurları:</strong> TCMB EVDS, USD, EUR ve GBP döviz alış ve satış kurları (haftalık), TP.DK.*.A.YTL ve TP.DK.*.S.YTL.</li>
-      <li><strong>Gram altın:</strong> ICE, XAU/TRY (emtia CFD), haftalık TL/gram fiyatı.</li>
+      <li><strong>Gram altın:</strong> ICE, gram altın/TL spot fiyatı, haftalık kapanış.</li>
       <li><strong>Fiyat endeksleri:</strong> TÜİK (EVDS üzerinden), TÜFE 2003=100 (TP.GENENDEKS.T1) ve Yİ-ÜFE (TP.TUFE1YI.T1), aylık.</li>
       <li><strong>Stopaj oranları:</strong> Resmî Gazete'de yayımlanan Bakanlar Kurulu ve Cumhurbaşkanı kararları.</li>
       <li><strong>Mevduat dolarizasyonu:</strong> TCMB EVDS, Haftalık Para ve Banka İstatistikleri, yurt içi yerleşiklerin mevduatı (haftalık, cuma stoku, bin TL):
@@ -224,7 +224,7 @@
       <li id="toolTv"><strong><a href="https://www.tradingview.com/script/lSSCF2wR-TRY-Deposit-Carry-Trade-vs-Asset-USD-W/" target="_blank" rel="noopener">TradingView göstergesi</a>:</strong> Bu modeldeki USD bazında deposit carry getirisini (1 aylık vadeli oran, bileşik) TradingView'de açtığınız herhangi bir varlıkla karşılaştırır: dünya endeksleri, platformdaki tüm hisse senetleri, altın, kripto paralar...
       Haftalık grafikte her başlangıç haftası için varlığın 12 aylık USD getirisini, aynı hafta TL mevduata yatırılan dolarla yan yana koyar.</li>
       <li id="toolUnhedged"><strong><a href="https://cemkarakutuk.github.io/try-unhedged-carry/" target="_blank" rel="noopener">Global Unhedged TRY Carry Trade</a>:</strong> Dövizle borçlanılarak kurulan, kur riski korunmamış klasik carry trade; TLREF ve fonlama para biriminin gecelik referans faiziyle, günlük olarak hesaplanır.
-      <a href="https://cemkarakutuk.github.io/try-unhedged-carry/em.html" target="_blank" rel="noopener">EM karşılaştırması</a> sayfasında TL carry'si yedi gelişmekte olan ülke para birimiyle karşılaştırılır.</li>
+      <a href="https://cemkarakutuk.github.io/try-unhedged-carry/em.html" target="_blank" rel="noopener">Gelişmekte olan ülkeler karşılaştırması</a> sayfasında TL carry'si yedi ülkenin para birimiyle karşılaştırılır.</li>
     </ul>
   </section>
 

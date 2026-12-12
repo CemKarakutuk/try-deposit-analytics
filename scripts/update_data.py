@@ -10,7 +10,7 @@ güncel hâlini yüklemektir:
                              (TP.HPBITABLO2.2–.8) ve KKM (Q sütunu, elle; sona erdi)
     monthly   EVDS aylık:    TÜFE (TP.GENENDEKS.T1), Yİ-ÜFE (TP.TUFE1YI.T1),
                              politika faizi (TP.BISPOLFAIZ.TUR)
-    gold      TradingView haftalık XAU/TRY (gram): yalnızca "time" ve "close" sütunları (elle)
+    gold      haftalık gram altın (TL/gram): yalnızca "time" ve "close" sütunları (elle)
     stopaj    Stopaj oranları tablosu (elle)
 
 weekly ve monthly dosyalarına yeni gözlemler scripts/evds_update.py ile EVDS API'sinden
@@ -127,7 +127,7 @@ def load_monthly(path):
 
 
 def load_gold(path):
-    """gold.csv: iki sütun, 'time' (TradingView haftalık mumunun pazartesi tarihi)
+    """gold.csv: iki sütun, 'time' (haftanın pazartesi tarihi)
     ve 'close' (o haftanın kapanışı, TL/gram). Başka sütun okunmaz.
 
     EVDS haftayı cuma tarihiyle etiketlediği için altın tarihleri aynı haftanın

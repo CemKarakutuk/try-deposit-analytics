@@ -282,9 +282,9 @@
       pct(x.carry), pct(x.tlRet), pct(x.real),
       // Kur değişimi: 12 aylık dönemde 52 haftalık değişim; kısa dönemde gerçekleşen değişim ve yıllık karşılığı
       x.full ? `${pct(x.fxChg)} (${L("52 hafta", "52 weeks")})`
-        : `${pct(x.fxRaw)} (${L(`${x.w} haftada; yıllık ${pct(x.fxChg)}`, `over ${x.w} weeks; annualised ${pct(x.fxChg)}`)})`,
+        : `${pct(x.fxRaw)} (${L(`${x.w} haftada; yıllık ${pct(x.fxChg)}`, `over ${x.w} weeks; annualized ${pct(x.fxChg)}`)})`,
       x.full ? L("12 aylık dönem", "12-month period")
-        : L(`${x.w} hafta, yıllıklandırılmış`, `${x.w} weeks, annualised`),
+        : L(`${x.w} hafta, yıllıklandırılmış`, `${x.w} weeks, annualized`),
       x.policy == null ? "–" : pctRaw(x.policy),
     ]);
     const cur = CURRENCY[c.cur];
@@ -305,7 +305,7 @@
       { x: d, y: fullY, name: L(`Deposit carry getirisi (${cur.unit} bazında)`, `Deposit carry return (in ${cur.unit})`), type: "scatter", mode: "lines",
         line: { color: css("--accent"), width: 2.2 }, customdata: custom, connectgaps: false,
         hovertemplate: hov },
-      { x: d, y: partY, name: L("Devam eden dönem (yıllıklandırılmış)", "Ongoing period (annualised)"), type: "scatter", mode: "lines",
+      { x: d, y: partY, name: L("Devam eden dönem (yıllıklandırılmış)", "Ongoing period (annualized)"), type: "scatter", mode: "lines",
         line: { color: css("--accent"), width: 2, dash: "dash" }, customdata: custom, connectgaps: false,
         hovertemplate: hov },
       // TCMB politika faizi: getiri değil, başlangıç haftasında geçerli yıllık oran (yalnızca gösterim)
@@ -366,7 +366,7 @@
     $("mainCaption").textContent = isEN()
       ? `Figure 1. 12-month net deposit carry return on TL deposits in ${cur.en} terms (in ${cur.unit}, %). ` +
         `TL rate: ${SERIES[c.ser].en} savings deposits, ${TERM[c.term].en} rollover; ${taxTxt}; ${spreadTxt}. ` +
-        `Each point shows the investment starting in that week. Dashed line: periods not yet 52 weeks old, annualised (compound).`
+        `Each point shows the investment starting in that week. Dashed line: periods not yet 52 weeks old, annualized (compound).`
       : `Şekil 1. TL mevduatın ${cur.tr} cinsinden 12 aylık net deposit carry getirisi (${cur.unit} bazında, %). ` +
         `TL faizi: ${SERIES[c.ser].tr} tasarruf mevduatı, ${TERM[c.term].tr} vadeyle yenileme; ${taxTxt}; ${spreadTxt}. ` +
         `Her nokta, o hafta başlayan yatırımı gösterir. Kesikli çizgi: 52 haftası dolmamış dönemler, yıllıklandırılmış (yıllık bileşik).`;
@@ -473,7 +473,7 @@
     const taxTotal = sim.rolls.reduce((a, r) => a + r.stop, 0) * amt;
     const minW = minPartial(c);
     const annOk = w >= minW;
-    const annTxt = (v) => L(`Yıllık bileşik ${pct(v)}`, `Annualised ${pct(v)}`);
+    const annTxt = (v) => L(`Yıllık bileşik ${pct(v)}`, `Annualized ${pct(v)}`);
     const dp = c.cur === "XAU" ? 1 : 0;
     const defl = c.deflator === "tufe" ? L("TÜFE", "CPI") : L("Yİ-ÜFE", "PPI");
     const years = w / H;
@@ -588,7 +588,7 @@
     [() => document.querySelector("#bulgu h2"), "last", "Deposit carry return: 12-month window"],
     [() => $("mainChart"), "attr:aria-label", "12-month deposit carry return by start week"],
     [() => document.querySelector("#bulgu .chart-note"), "text",
-      "The solid line shows completed 12-month periods. The dashed line shows the annualised (compound) return for periods that have not yet reached 52 weeks and have run for 13–51 weeks (5–51 weeks for the 1-month term). Clicking a week opens the period analysis from that date to today; zooming in opens it for the visible range."],
+      "The solid line shows completed 12-month periods. The dashed line shows the annualized (compound) return for periods that have not yet reached 52 weeks and have run for 13–51 weeks (5–51 weeks for the 1-month term). Clicking a week opens the period analysis from that date to today; zooming in opens it for the visible range."],
     [() => nth("#bulgu .intro", 0), "text",
       "This study looks at the net return on TL deposits in foreign currency terms, based on historical interest rates, exchange rate movements, withholding tax and the FX spread. It aims to assess how TL deposits have performed against other savings options for residents and non-residents, and to model the relationship between TL deposit returns and deposit dollarization."],
     [() => nth("#bulgu .intro", 1), "text",
@@ -598,7 +598,7 @@
     [() => $("dlMain"), "text", "Download chart data (CSV)"],
     [() => document.querySelector("#donem h2"), "last", "Period analysis"],
     [() => document.querySelector("#donem .lead"), "text",
-      "Select start and end dates, or click a week on the chart above. Values are cumulative for the selected period; annualised equivalents are shown on the cards."],
+      "Select start and end dates, or click a week on the chart above. Values are cumulative for the selected period; annualized equivalents are shown on the cards."],
     [() => ctlLabel("pStart"), "text", "Start"],
     [() => ctlLabel("pEnd"), "text", "End"],
     [() => document.querySelector('[data-quick="52"]'), "text", "1 year"],
@@ -615,7 +615,7 @@
     [() => nth("#yontem h3", 1), "text", "Withholding tax"],
     [() => nth("#yontem h3", 2), "text", "Exchange rate and spread"],
     [() => nth("#yontem h3", 3), "text", "Real return"],
-    [() => nth("#yontem h3", 4), "text", "Annualisation"],
+    [() => nth("#yontem h3", 4), "text", "Annualization"],
     [() => nth("#yontem h3", 5), "text", "Limitations"],
     [() => nth("#yontem h3", 6), "text", "Deposit dollarization"],
     [() => nth("#yontem p", 0), "html",
@@ -629,29 +629,29 @@
     [() => nth("#yontem p", 4), "html",
       "<em>(1 + nominal TL return) ÷ (1 + period inflation) − 1</em>. Period inflation comes from the index values of the months in which the start and end weeks fall. The price index can be set to CPI or PPI."],
     [() => nth("#yontem p", 5), "html",
-      "For periods shorter than 52 weeks, the annual compound return is <em>(1 + r)<sup>52/h</sup> − 1</em> (h: weeks). Over short periods, exchange rate volatility inflates the annualised figure and distorts the analysis, so periods of at least 13 weeks (at least 5 weeks for the 1-month term) are shown. The dashed line on the main chart shows the return of periods not yet 52 weeks old, annualised this way."],
+      "For periods shorter than 52 weeks, the annual compound return is <em>(1 + r)<sup>52/h</sup> − 1</em> (h: weeks). Over short periods, exchange rate volatility inflates the annualized figure and distorts the analysis, so periods of at least 13 weeks (at least 5 weeks for the 1-month term) are shown. The dashed line on the main chart shows the return of periods not yet 52 weeks old, annualized this way."],
     [() => nth("#yontem p", 6), "html",
       "The rate series are flow-based weighted averages across banks, so an individual saver may get a different rate. Taxes on buying foreign currency and bank fees are not included. Because EVDS weekly exchange rates are downloaded as weekly averages, entry and exit rates can differ from the rates actually traded, especially in weeks with currency shocks."],
     [() => nth("#yontem p", 7), "html",
-      "The four indicators on the right axis are calculated from residents' weekly deposit stock: <em>Deposit Dollarization = FX ÷ Total × 100</em> (P/N); <em>Deposit Dollarization (Incl. KKM) = (FX + KKM) ÷ Total × 100</em> ((P+Q)/N); <em>Individual Deposit Dollarization = Household FX ÷ (Household TL + Household FX) × 100</em> (T/(R+T)); <em>Corporate Deposit Dollarization = Corporate FX ÷ (Corporate TL + Corporate FX) × 100</em> (U/(S+U)). The KKM-inclusive series (dashed) is calculated from December 2021, when the scheme started. Last observation: August 2026."],
+      "The four indicators on the right axis are calculated from residents' weekly deposit stock: <em>Deposit Dollarization = FX ÷ Total × 100</em> (TP.HPBITABLO2.6 ÷ TP.HPBITABLO2.2); <em>Deposit Dollarization (Incl. KKM) = (FX + KKM) ÷ Total × 100</em> ((TP.HPBITABLO2.6 + KKM) ÷ TP.HPBITABLO2.2); <em>Individual Deposit Dollarization = Individual FX ÷ (Individual TL + Individual FX) × 100</em> (TP.HPBITABLO2.7 ÷ (TP.HPBITABLO2.4 + TP.HPBITABLO2.7)); <em>Corporate Deposit Dollarization = Corporate FX ÷ (Corporate TL + Corporate FX) × 100</em> (TP.HPBITABLO2.8 ÷ (TP.HPBITABLO2.5 + TP.HPBITABLO2.8)). The KKM-inclusive series (dashed; KKM is the FX-protected TL deposit scheme) is calculated from December 2021, when the scheme started. Last observation: August 2026."],
     [() => document.querySelector("#araclar h2"), "last", "Related tools"],
     [() => $("toolTv"), "html",
       "<strong><a href=\"https://www.tradingview.com/script/lSSCF2wR-TRY-Deposit-Carry-Trade-vs-Asset-USD-W/\" target=\"_blank\" rel=\"noopener\">TradingView indicator</a>:</strong> Compares this model's US dollar deposit carry return (1-month deposit rate, compounded) with any asset you open on TradingView: global indices, any stock on the platform, gold, cryptocurrencies and more. On the weekly chart, for each start week it sets the asset's 12-month US dollar return beside the return on dollars put into TL deposits that week."],
     [() => $("toolUnhedged"), "html",
       "<strong><a href=\"https://cemkarakutuk.github.io/try-unhedged-carry/\" target=\"_blank\" rel=\"noopener\">Global Unhedged TRY Carry Trade</a>:</strong> The classic carry trade funded by borrowing in foreign currency, without hedging the exchange rate risk; calculated daily with TLREF and the funding currency's overnight reference rate. " +
-      "The <a href=\"https://cemkarakutuk.github.io/try-unhedged-carry/em.html\" target=\"_blank\" rel=\"noopener\">EM comparison</a> page compares TRY carry with seven emerging-market currencies."],
+      "The <a href=\"https://cemkarakutuk.github.io/try-unhedged-carry/em.html\" target=\"_blank\" rel=\"noopener\">Emerging markets comparison</a> page compares TRY carry with the currencies of seven countries."],
     [() => document.querySelector("#veri h2"), "last", "Data and sources"],
     [() => $("dataScopeTitle"), "text", "Data selection and scope"],
     [() => $("dataScope"), "text",
-      "TLREF, widely used in studies of institutional derivative models, has no history before 2018/2019. To extend the series without gaps back to the early 2000s and compare different macroeconomic regimes, this study uses the weighted average TL savings deposit rates published in CBRT EVDS (TP.TRYTAS.MT series). It aims to capture both the actual opportunity cost residents face when deciding whether to move from FX deposits and KKM into Turkish lira, and the cash carry dynamics that run through deposit liabilities in the financial account of the balance of payments (non-resident deposit inflows)."],
+      "TLREF, widely used in studies of institutional derivative models, has no history before 2018/2019. To extend the series without gaps back to the early 2000s and compare different macroeconomic regimes, this study uses the weighted average TL savings deposit rates published in CBRT EVDS (TP.TRYTAS.MT series). It aims to capture both the actual opportunity cost residents face when deciding whether to move from FX deposits and KKM into Turkish lira, and the TL deposit carry dynamics that run through deposit liabilities in the financial account of the balance of payments (non-resident deposit inflows)."],
     [() => nth(".sources li", 0), "html", "<strong>Deposit rates:</strong> CBRT EVDS, TL savings deposit interest rates (flow, weekly), TP.TRYTAS.MT01–MT06."],
     [() => nth(".sources li", 1), "html", "<strong>Exchange rates:</strong> CBRT EVDS, USD, EUR and GBP foreign exchange buying and selling rates (weekly), TP.DK.*.A.YTL and TP.DK.*.S.YTL."],
-    [() => nth(".sources li", 2), "html", "<strong>Gold (gram):</strong> ICE, XAU/TRY (commodity CFD), weekly price in TL per gram."],
+    [() => nth(".sources li", 2), "html", "<strong>Gold (gram):</strong> ICE, gold spot price per gram in TL, weekly close."],
     [() => nth(".sources li", 3), "html", "<strong>Price indices:</strong> TurkStat (via EVDS), CPI 2003=100 (TP.GENENDEKS.T1) and domestic PPI (TP.TUFE1YI.T1), monthly."],
     [() => nth(".sources li", 4), "html", "<strong>Withholding tax rates:</strong> Council of Ministers and Presidential decisions published in the Official Gazette."],
     [() => nth(".sources li", 5), "html",
       "<strong>Deposit dollarization:</strong> CBRT EVDS, Weekly Money and Banking Statistics, deposits of residents (weekly, Friday stock, thousand TL): " +
-      "total TP.HPBITABLO2.2, TL TP.HPBITABLO2.3, FX TP.HPBITABLO2.6, TL households/corporates TP.HPBITABLO2.4/.5, FX households/corporates TP.HPBITABLO2.7/.8."],
+      "total TP.HPBITABLO2.2, TL TP.HPBITABLO2.3, FX TP.HPBITABLO2.6, TL individuals/corporates TP.HPBITABLO2.4/.5, FX individuals/corporates TP.HPBITABLO2.7/.8."],
     [() => $("updateNote"), "html",
       "EVDS series are appended automatically every week (rates, FX, deposits) and every month (CPI, PPI, policy rate)."],
     [() => document.querySelector(".downloads a"), "text", "Combined dataset (CSV)"],
@@ -786,7 +786,7 @@
       ? ["Start week", "Length (weeks)", "Period", `Deposit carry return ${unit} (%)`, "TL nominal return (%)", `Real TL return ${defl} (%)`, `FX change ${unit}/TL (%)`, "CBRT policy rate (%)", ...(S.dol ? DOLLAR.map((d) => d.en + " (%)") : [])]
       : ["Başlangıç haftası", "Süre (hafta)", "Dönem", `Deposit carry getirisi ${unit} (%)`, "TL nominal getiri (%)", `Reel TL getiri ${defl} (%)`, `Kur değişimi ${unit}/TL (%)`, "TCMB politika faizi (%)", ...(S.dol ? DOLLAR.map((d) => d.tr + " (%)") : [])];
     const rows = S.series.map((x) => [isEN() ? x.date : trDate(x.date), x.w,
-      x.full ? L("12 ay", "12 months") : L("Yıllıklandırılmış", "Annualised"),
+      x.full ? L("12 ay", "12 months") : L("Yıllıklandırılmış", "Annualized"),
       f(x.carry), f(x.tlRet), f(x.real), f(x.fxChg), f(x.policy == null ? null : x.policy / 100),
       ...(S.dol ? DOLLAR.map((d) => f(S.dol[d.key][x.i] == null ? null : S.dol[d.key][x.i] / 100)) : [])].join(sep));
     const blob = new Blob(["\uFEFF" + [head.join(sep)].concat(rows).join("\r\n")], { type: "text/csv;charset=utf-8" });
