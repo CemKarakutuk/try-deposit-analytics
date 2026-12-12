@@ -46,7 +46,7 @@
         <button type="button" role="radio" data-cur="USD" aria-checked="true">USD</button>
         <button type="button" role="radio" data-cur="EUR" aria-checked="false">EUR</button>
         <button type="button" role="radio" data-cur="GBP" aria-checked="false">GBP</button>
-        <button type="button" role="radio" data-cur="XAU" aria-checked="false">Gram altın</button>
+        <button type="button" role="radio" data-cur="XAU" aria-checked="false">Altın</button>
       </div>
     </div>
     <label class="ctl">
@@ -158,7 +158,8 @@
         <p>Faiz serisi ile vade birbirinden bağımsız seçilebilir. Faiz her vadede <em>bakiye × yıllık oran × gün / 365</em> olarak işler;
         vade sonunda anapara ve net faiz, o haftanın seçilen faiz serisi oranıyla yeniden yatırılır.
         Varsayılan gösterimde toplam (tüm vadeler) faiz serisi yıllık işletilir: başlangıç haftasının oranıyla 52 haftalık tek bir mevduat açılır, faiz vade sonunda bir kez tahakkuk eder ve "1 yıla kadar" stopajı uygulanır.
-        Bir faiz serisi seçildiğinde vade, serinin kendi vadesine göre ayarlanır.</p>
+        Bir faiz serisi seçildiğinde vade, serinin kendi vadesine göre ayarlanır.
+        "1 yıldan uzun" vade 53 haftalık (371 günlük) mevduatla işletilir; 12 aylık pencere vadeden bir hafta önce kapandığı için o tarihe kadar işlemiş faiz hesaba katılır.</p>
         <h3>Stopaj</h3>
         <p>Her vadede, vadenin açıldığı veya yenilendiği tarihte geçerli stopaj oranı brüt faizden düşülür.
         Stopaj kademesi seçilen vadeye göre belirlenir.</p>

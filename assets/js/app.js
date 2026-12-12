@@ -28,7 +28,7 @@
     m3:  { tr: "3 aylık", en: "3-month", weeks: 13, bucket: "m6" },
     m6:  { tr: "6 aylık", en: "6-month", weeks: 26, bucket: "m6" },
     y1:  { tr: "1 yıllık", en: "1-year", weeks: 52, bucket: "y1" },
-    y1p: { tr: "1 yıldan uzun (yıllık yenileme)", en: "longer than 1 year (annual rollover)", weeks: 52, bucket: "y1p" },
+    y1p: { tr: "53 haftalık (1 yıldan uzun)", en: "53-week (longer than 1 year)", weeks: 53, bucket: "y1p" },
   };
   const CURRENCY = {
     USD: { tr: "ABD doları", en: "US dollar", unit: "USD", spread: true },
@@ -173,9 +173,11 @@
   // ── Ana seri ──────────────────────────────────────────────────────────
   function computeSeries(c) {
     const out = [];
-    for (let i = 0; i < S.N; i++) {
+    // Bitiş: seçili varlığın çıkış fiyatı olan son hafta (altın kurdan önce bitebilir)
+    const last = lastValidEnd(c);
+    for (let i = 0; i < last; i++) {
       if (buyAt(c, i) == null) continue;
-      const w = Math.min(H, S.N - i);
+      const w = Math.min(H, last - i);
       // En kısa dönem sınırı: 1 aylık vadede 5, diğerlerinde 13 hafta
       if (w < minPartial(c)) break;
       const end = i + w;
@@ -556,7 +558,7 @@
     [() => document.querySelector(".subtitle"), "text", "12-month net return on foreign currency converted into TL deposits, weekly, 2002–present"],
     [() => document.querySelector(".controls"), "attr:aria-label", "Analysis settings"],
     [() => $("curLabel"), "text", "Currency"],
-    [() => document.querySelector('#curSeg [data-cur="XAU"]'), "text", "Gold (gram)"],
+    [() => document.querySelector('#curSeg [data-cur="XAU"]'), "text", "Gold"],
     [() => ctlLabel("ser"), "text", "TL rate series"],
     [() => ctlLabel("term"), "text", "Term (rollover)"],
     [() => ctlLabel("taxMode"), "text", "Withholding tax"],
@@ -619,7 +621,7 @@
     [() => nth("#yontem p", 0), "html",
       "In the start week, the investor sells their foreign currency (or gold) to the bank for TL and puts it in a TL deposit with the selected term. At the end of the period, the TL balance is converted back into foreign currency, and the return is calculated in foreign currency against the starting amount."],
     [() => nth("#yontem p", 1), "html",
-      "The rate series and the term can be chosen separately. Interest on each deposit accrues as <em>balance × annual rate × days / 365</em>; at maturity, principal and net interest are reinvested at that week's rate for the selected series. In the default view, the total (all maturities) series is rolled over once a year: a single 52-week deposit is opened at the start week's rate, interest is paid once at maturity, and the \"up to 1 year\" withholding tax rate applies. Selecting a rate series sets the term to that series' own maturity."],
+      "The rate series and the term can be chosen separately. Interest on each deposit accrues as <em>balance × annual rate × days / 365</em>; at maturity, principal and net interest are reinvested at that week's rate for the selected series. In the default view, the total (all maturities) series is rolled over once a year: a single 52-week deposit is opened at the start week's rate, interest is paid once at maturity, and the \"up to 1 year\" withholding tax rate applies. Selecting a rate series sets the term to that series' own maturity. The \"longer than 1 year\" term is a 53-week (371-day) deposit; the 12-month window closes one week before maturity, so interest accrued up to that date is included."],
     [() => nth("#yontem p", 2), "html",
       "For each deposit, the withholding tax rate in force on the day it is opened or rolled over is deducted from gross interest. The tax bracket depends on the selected term."],
     [() => nth("#yontem p", 3), "html",
