@@ -302,12 +302,12 @@
         line: { color: css("--tl"), width: 1.3, dash: "dash" }, visible: $("showTl").checked, hoverinfo: "skip" },
       { x: d, y: s.map((_, k) => val("real", k)), name: L("Reel TL getiri", "Real TL return"), type: "scatter", mode: "lines",
         line: { color: css("--real"), width: 1.5 }, visible: $("showReal").checked, hoverinfo: "skip" },
+      // Düz ve kesikli çizgi yalnızca çizim içindir; bilgi kutusunu en sondaki tek katman verir
+      // (iki çizgi birleşme noktasını paylaştığı için aksi halde kutu iki kez çıkıyordu)
       { x: d, y: fullY, name: L(`Deposit carry getirisi (${cur.unit} bazında)`, `Deposit carry return (in ${cur.unit})`), type: "scatter", mode: "lines",
-        line: { color: css("--accent"), width: 2.2 }, customdata: custom, connectgaps: false,
-        hovertemplate: hov },
+        line: { color: css("--accent"), width: 2.2 }, connectgaps: false, hoverinfo: "skip" },
       { x: d, y: partY, name: L("Devam eden dönem (yıllıklandırılmış)", "Ongoing period (annualized)"), type: "scatter", mode: "lines",
-        line: { color: css("--accent"), width: 2, dash: "dash" }, customdata: custom, connectgaps: false,
-        hovertemplate: hov },
+        line: { color: css("--accent"), width: 2, dash: "dash" }, connectgaps: false, hoverinfo: "skip" },
       // TCMB politika faizi: getiri değil, başlangıç haftasında geçerli yıllık oran (yalnızca gösterim)
       { x: d, y: s.map((x) => x.policy), name: L("TCMB politika faizi (yıllık oran)", "CBRT policy rate (annual rate)"),
         type: "scatter", mode: "lines", line: { color: "#1d2733", width: 1.6, shape: "hv" },
@@ -318,6 +318,9 @@
         connectgaps: false, visible: !!($(dp.id) && $(dp.id).checked),
         customdata: S.weeks.map((w) => (S.carried.has(w) ? L(" (önceki hafta; EVDS henüz yayımlamadı)", " (previous week; not yet published by EVDS)") : "")),
         hovertemplate: lbl(dp) + ": " + (isEN() ? "%{y:.1f}%" : "%%{y:.1f}") + "%{customdata}<extra></extra>" })) : []),
+      // Deposit carry bilgi kutusu: her hafta için tek nokta, görünmez işaret (sıra numaraları değişmesin diye en sonda)
+      { x: d, y: s.map((_, k) => val("carry", k)), type: "scatter", mode: "markers", meta: "carryHover",
+        marker: { color: css("--accent"), size: 6, opacity: 0 }, showlegend: false, customdata: custom, hovertemplate: hov },
     ];
     const dolOn = !!S.dol && DOLLAR.some((dp) => $(dp.id) && $(dp.id).checked);
 
@@ -830,7 +833,7 @@
     $("mainChart").on("plotly_click", (e) => {
       if (Date.now() < ignoreUntil) return;          // çift tıklamanın parçası
       if (clickTimer) { cancelClick(); return; }       // kısa sürede ikinci tık: çift tıklama
-      const p = e.points.find((q) => q.curveNumber === 4 || q.curveNumber === 5);
+      const p = e.points.find((q) => q.data.meta === "carryHover");
       if (!p) return;
       clickTimer = setTimeout(() => { clickTimer = null; pickWeek(p); }, 350);
     });
