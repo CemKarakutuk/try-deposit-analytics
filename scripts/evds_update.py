@@ -17,6 +17,8 @@ data/raw/monthly.xlsx dosyasının sonuna ekler. Yalnızca ekleme yapar:
     başlar. Bu örtüşme yalnızca doğrulama içindir: EVDS'nin döndürdüğü değerler kilitli
     satırlarla karşılaştırılır; sistematik fark (yanlış kod, birim, toplama ya da tarih
     kayması) varsa hiçbir şey yazılmadan çıkılır.
+    On binde birden küçük farklar EVDS revizyonu sayılır: uyarı yazılır, kilitli değerler
+    korunur ve güncelleme sürer (REV_TOL).
 
 Seriler ve EVDS meta verisi (evds3.tcmb.gov.tr, 30.11.2026 itibarıyla doğrulandı):
   weekly   TP.TRYTAS.MT01–06   TL tasarruf mevduatı faizi, akım, %    haftalık (cuma), ortalama
@@ -50,6 +52,10 @@ BASE_URL = "https://evds3.tcmb.gov.tr/igmevdsms-dis/"
 WEEKLY_FREQ, MONTHLY_FREQ = 3, 5
 OVERLAP = {"weekly": 8, "monthly": 3}         # doğrulama için geriye bakılan dönem sayısı
 REL_TOL = 1e-6
+# Örtüşme doğrulamasında bu orandan küçük farklar EVDS revizyonu sayılır (ör. TCMB'nin mevduat
+# stokunu yüz binde birkaç düzeltmesi): kilitli değerler korunur, güncelleme sürer. Kod, birim,
+# toplama yöntemi ya da tarih kayması bundan çok büyük fark yaratır ve yine durdurur.
+REV_TOL = 1e-4
 
 RATES = [f"TP.TRYTAS.MT0{i}" for i in range(1, 7)]
 FX = [f"TP.DK.{c}.{s}.YTL" for c in ("USD", "EUR", "GBP") for s in ("A", "S")]
@@ -257,12 +263,15 @@ def main():
             old, new = vals[col_of[c]], api[d].get(c)
             if not isinstance(old, (int, float)) or new is None:
                 continue
-            s = stats.setdefault(c, [0, 0, []])
+            s = stats.setdefault(c, [0, 0, [], 0])   # [ortak, farklı, örnekler, büyük fark]
             s[0] += 1
-            if abs(old - new) > REL_TOL * max(1.0, abs(old)):
+            diff = abs(old - new)
+            if diff > REL_TOL * max(1.0, abs(old)):
                 s[1] += 1
                 s[2].append(f"{fmt(d)}: dosya {old} / EVDS {new}")
-    bad = {c: s for c, s in stats.items() if s[0] >= 3 and s[1] / s[0] > 0.5}
+                if diff > REV_TOL * max(1.0, abs(old)):
+                    s[3] += 1
+    bad = {c: s for c, s in stats.items() if s[0] >= 3 and s[3] / s[0] > 0.5}
     for c, s in stats.items():
         if s[1] and c not in bad:
             print(f"  ! {c}: {s[1]}/{s[0]} örtüşen gözlemde EVDS revizyonu var; kilitli değerler korunuyor "
@@ -270,7 +279,7 @@ def main():
     if bad:
         sys.exit("EVDS değerleri kilitli geçmişle sistematik olarak uyuşmuyor (kod, birim, toplama "
                  "yöntemi ya da tarih etiketi değişmiş olabilir). Hiçbir şey yazılmadı:\n  "
-                 + "\n  ".join(f"{c}: {s[1]}/{s[0]} fark, ör. {s[2][0]}" for c, s in bad.items()))
+                 + "\n  ".join(f"{c}: {s[3]}/{s[0]} büyük fark, ör. {s[2][0]}" for c, s in bad.items()))
     missing_overlap = [c for c in api_cols if c not in stats]
     if missing_overlap:
         print(f"  ! Doğrulanamayan sütunlar (örtüşen dönemde ortak gözlem yok): {', '.join(missing_overlap)}")
