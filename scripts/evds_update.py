@@ -87,6 +87,10 @@ def api_key():
     return k
 
 
+class SeriesRejected(Exception):
+    """EVDS isteği reddetti (HTTP 400/404): seri kodu ya da parametre geçersiz; tekrar denemek işe yaramaz."""
+
+
 def http_get(url, key, retries=4):
     req = urllib.request.Request(url, headers={"key": key, "User-Agent": "evds-data-update/1.0"})
     for attempt in range(1, retries + 1):
@@ -96,6 +100,8 @@ def http_get(url, key, retries=4):
         except urllib.error.HTTPError as e:
             if e.code in (401, 403):
                 sys.exit(f"EVDS isteği reddedildi (HTTP {e.code}); API anahtarını kontrol edin.")
+            if e.code in (400, 404):
+                raise SeriesRejected(f"HTTP {e.code}")
             err = f"HTTP {e.code}"
         except (urllib.error.URLError, TimeoutError) as e:
             err = str(getattr(e, "reason", e))
@@ -244,11 +250,21 @@ def main():
 
     # 3) EVDS
     key = api_key()
-    api, conflicts = {}, []
+    api, conflicts, rejected = {}, [], []
     for codes, agg in groups:
         print(f"EVDS: {', '.join(codes)} ({fmt(start)} → {now:%d-%m-%Y})")
-        items = fetch(codes, [agg] * len(codes), start, now, key, freq)
+        try:
+            items = fetch(codes, [agg] * len(codes), start, now, key, freq)
+        except SeriesRejected as e:
+            # Tek bir seri grubu reddedilirse diğerleri yine güncellenir; bu grubun hücreleri boş
+            # kalır ve sonraki çalıştırmada doldurulur. GitHub'da sarı uyarı olarak görünür.
+            rejected.append(codes)
+            print(f"::warning::EVDS {', '.join(codes)} isteğini reddetti ({e}); bu seriler bu çalıştırmada "
+                  "atlandı. Seri kodu değişmiş olabilir, EVDS'de kontrol edin.")
+            continue
         collect(items, codes, keyfn, api, conflicts)
+    if rejected and len(rejected) == len(groups):
+        sys.exit("EVDS tüm istekleri reddetti (HTTP 400/404); hiçbir dosya değiştirilmedi.")
     if conflicts:
         sys.exit("EVDS aynı dönem için birden çok farklı değer döndürdü (beklenmeyen frekans/tarih):\n  "
                  + "\n  ".join(conflicts[:10]))
