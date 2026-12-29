@@ -1,11 +1,5 @@
 name: EVDS haftalık güncelleme
 
-# Her cumartesi biten haftayı data/raw/weekly.xlsx'e ekler (faiz, kur, mevduat; KKM = 0)
-# ve önceki haftaların sonradan yayımlanan boş hücrelerini doldurur. Tarihsel satırlar
-# data/baseline/weekly.json kilidiyle korunur; kontrol başarısız olursa hiçbir şey
-# commit'lenmez. Actions sekmesinden "Run workflow" ile elle de çalıştırılabilir.
-#
-# API anahtarı repo secret'ıdır: Settings → Secrets and variables → Actions → EVDS_API_KEY.
 on:
   schedule:
     - cron: "0 6 * * 6"   # cumartesi 06:00 UTC (09:00 TSİ)
@@ -30,7 +24,11 @@ jobs:
       EVDS_API_KEY: ${{ secrets.EVDS_API_KEY }}
       PYTHONDONTWRITEBYTECODE: "1"
     steps:
+      # Elle başlatılan çalıştırma, başlatıldığı andaki commit'i değil main'in güncel ucunu almalı;
+      # yoksa arada gelen bir commit (ör. aylık güncelleme) yüzünden push reddedilir.
       - uses: actions/checkout@v4
+        with:
+          ref: main
 
       - uses: actions/setup-python@v5
         with:
