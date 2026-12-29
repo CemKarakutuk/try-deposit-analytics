@@ -1,15 +1,5 @@
 name: Veri güncelle
 
-# data/raw/ klasörüne elle bir dosya yüklendiğinde (gold.csv, stopaj.xlsx ya da
-# weekly/monthly) dataset dosyalarını yeniden üretir. Actions sekmesinden
-# "Run workflow" ile de başlatılabilir.
-#
-# EVDS serileri ayrı iş akışlarıyla eklenir: evds-haftalik.yml (cumartesi) ve
-# evds-aylik.yml (ayın 5'i ve 20'si). Önce tarihsel veri kilidi doğrulanır
-# (data/baseline/); kilitli bir gözlem değişmişse iş durur ve hiçbir şey commit'lenmez.
-#
-# Sonsuz döngü olmaz: bu iş kendi commit'ini GITHUB_TOKEN ile attığı için
-# GitHub o commit'te yeni bir çalıştırma başlatmaz.
 on:
   push:
     paths:
@@ -30,8 +20,11 @@ jobs:
     env:
       PYTHONDONTWRITEBYTECODE: "1"
     steps:
+      # main'in güncel ucu alınır; yüklemeyle aynı anda gelen bir commit push'u reddettirmesin
       - name: Repoyu al
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Python kur
         uses: actions/setup-python@v5
