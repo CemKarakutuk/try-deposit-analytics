@@ -241,6 +241,11 @@ def main():
 
     # Politika faizi aylık ve ay sonu değeridir: her hafta, o ayın başında geçerli
     # olan oranı (bir önceki ayın değerini) alır; karar tarihinden önce gösterilmez.
+    # TCMB 2002-14, 20 Şubat 2002. Gecelik borçlanma %59'dan %57'ye düştü.
+    # https://www.tcmb.gov.tr/wps/wcm/connect/d7b176e6-7e3f-48bc-80c6-2fd03bee4457/DUY2002-14.pdf?MOD=AJPERES
+    # Yalnız eksik Ocak sonu. EVDS kilidi ve önceki ayı kullanma kuralı korunur.
+    january = (monthly["Tarih"] == "2002-01") & monthly[POLICY_CODE].isna()
+    monthly.loc[january, POLICY_CODE] = 59.0
     pol = monthly[["Tarih", POLICY_CODE]].dropna().reset_index(drop=True)
     has_policy = not pol.empty
     if has_policy:
