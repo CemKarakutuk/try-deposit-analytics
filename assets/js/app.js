@@ -135,6 +135,8 @@
   /* Tek bir yatırımın TL bakiyesini hafta hafta izler.
    * Başlangıçta 1 birim döviz alış kuruyla TL'ye çevrilir.
    * tl[k]: (i+k). haftadaki TL değeri (işlemiş faiz dahil, stopaj düşülmüş). */
+  /* EVDS faizleri yıllık bileşiktir: vade getirisi (1 + r)^(gün/365) − 1. Vade içinde işlemiş faiz gün sayısıyla orantılıdır. */
+  const termYield = (r, weeks) => Math.pow(1 + r, 7 * weeks / 365) - 1;
   function simulate(i, end, c, withRolls) {
     const m = TERM[c.term];
     const rates = S.rateFilled[SERIES[c.ser].key];
@@ -146,9 +148,10 @@
       const r = rates[t] / 100;
       const tax = taxRate(S.weeks[t], m.bucket, c);
       const stop = Math.min(t + m.weeks, end);
-      for (let k = t + 1; k <= stop; k++) tl.push(bal * (1 + r * 7 * (k - t) / 365 * (1 - tax)));
+      const g = termYield(r, m.weeks) / m.weeks;
+      for (let k = t + 1; k <= stop; k++) tl.push(bal * (1 + g * (k - t) * (1 - tax)));
       if (withRolls) {
-        const gross = bal * r * 7 * (stop - t) / 365;
+        const gross = bal * g * (stop - t);
         rolls.push({ from: t, to: stop, rate: r, tax, bal0: bal, gross, stop: gross * tax, net: gross * (1 - tax),
           complete: stop === t + m.weeks });
       }
@@ -426,7 +429,10 @@
     const iMax = lastValidEnd(c);
     S.wantEnd = i1; // istenen bitiş: varlık değişince yeniden kullanılır
     i0 = Math.max(firstValidStart(c), Math.min(i0, iMax - 1));
+    // fiyatı ya da faizi olmayan haftada başlangıç sonraki, bitiş önceki dolu haftaya kayar
+    while (i0 < iMax - 1 && (buyAt(c, i0) == null || rateAt(c, i0) == null)) i0++;
     i1 = Math.max(i0 + 1, Math.min(i1, iMax));
+    while (i1 > i0 + 1 && exitAt(c, i1) == null) i1--;
     S.period = { i0, i1 };
     $("pStart").value = S.weeks[i0];
     $("pEnd").value = S.weeks[i1];
@@ -507,8 +513,8 @@
   }
 
   function renderRolls(rolls, amt) {
-    const head = L("<thead><tr><th>Dönem</th><th>Faiz (yıllık)</th><th>Stopaj</th><th>Brüt faiz (TL)</th><th>Stopaj (TL)</th><th>Net faiz (TL)</th><th>Bakiye (TL)</th></tr></thead>",
-      "<thead><tr><th>Period</th><th>Rate (annual)</th><th>Tax rate</th><th>Gross interest (TL)</th><th>Tax (TL)</th><th>Net interest (TL)</th><th>Balance (TL)</th></tr></thead>");
+    const head = L("<thead><tr><th>Dönem</th><th>Faiz (yıllık bileşik)</th><th>Stopaj</th><th>Brüt faiz (TL)</th><th>Stopaj (TL)</th><th>Net faiz (TL)</th><th>Bakiye (TL)</th></tr></thead>",
+      "<thead><tr><th>Period</th><th>Rate (annual compound)</th><th>Tax rate</th><th>Gross interest (TL)</th><th>Tax (TL)</th><th>Net interest (TL)</th><th>Balance (TL)</th></tr></thead>");
     let rows;
     if (rolls.length > 40) {
       // Yıllık özet
@@ -558,9 +564,9 @@
   const STATIC_EN = [
     // [öğe bulucu, mod, İngilizce]  mod: text | html | last (son metin düğümü) | attr:ad
     [() => document.querySelector("meta[name=description]"), "attr:content",
-      "Weekly analysis of the return on Turkish lira deposits in foreign currency and gold terms after exchange rate movements (1996–present)."],
+      "Weekly analysis of the return on Turkish lira deposits in foreign currency and gold terms after exchange rate movements (2002–present)."],
     [() => document.querySelector("h1"), "text", "TRY Deposit Returns & Dollarization Analytics"],
-    [() => document.querySelector(".subtitle"), "text", "12-month net return on foreign currency converted into TL deposits, weekly, 1996–present"],
+    [() => document.querySelector(".subtitle"), "text", "12-month net return on foreign currency converted into TL deposits, weekly, 2002–present"],
     [() => document.querySelector(".cta-main"), "text", "TradingView indicator"],
     [() => document.querySelector(".cta-sub"), "text", "Compare TL deposits with stocks, indices, ETFs and crypto"],
     [() => document.querySelector(".controls"), "attr:aria-label", "Analysis settings"],
@@ -628,7 +634,7 @@
     [() => nth("#yontem p", 0), "html",
       "In the start week, the investor sells their foreign currency (or gold) to the bank for TL and puts it in a TL deposit with the selected term. At the end of the period, the TL balance is converted back into foreign currency, and the return is calculated in foreign currency against the starting amount."],
     [() => nth("#yontem p", 1), "html",
-      "The rate series and the term can be chosen separately. Interest on each deposit accrues as <em>balance × annual rate × days / 365</em>; at maturity, principal and net interest are reinvested at that week's rate for the selected series. In the default view, the total (all maturities) series is rolled over once a year: a single 52-week deposit is opened at the start week's rate, interest is paid once at maturity, and the \"up to 1 year\" withholding tax rate applies. Selecting a rate series sets the term to that series' own maturity. The \"longer than 1 year\" term is a 53-week (371-day) deposit; the 12-month window closes one week before maturity, so interest accrued up to that date is included."],
+      "The rate series and the term can be chosen separately. EVDS rates are annual compound rates, so each term earns <em>balance × [(1 + annual rate)<sup>days/365</sup> − 1]</em> before tax; at maturity, principal and net interest are reinvested at that week's rate for the selected series. In the default view, the total (all maturities) series is rolled over once a year: a single 52-week deposit is opened at the start week's rate, interest is paid once at maturity, and the \"up to 1 year\" withholding tax rate applies. Selecting a rate series sets the term to that series' own maturity. The \"longer than 1 year\" term is a 53-week (371-day) deposit; the 12-month window closes one week before maturity, so interest accrued up to that date is included."],
     [() => nth("#yontem p", 2), "html",
       "For each deposit, the withholding tax rate in force on the day it is opened or rolled over is deducted from gross interest. The tax bracket depends on the selected term."],
     [() => nth("#yontem p", 3), "html",
@@ -659,11 +665,8 @@
     [() => nth(".sources li", 5), "html",
       "<strong>Deposit dollarization:</strong> CBRT EVDS, Weekly Money and Banking Statistics, deposits of residents (weekly, Friday stock, thousand TL): " +
       "total TP.HPBITABLO2.2, TL TP.HPBITABLO2.3, FX TP.HPBITABLO2.6, TL individuals/corporates TP.HPBITABLO2.4/.5, FX individuals/corporates TP.HPBITABLO2.7/.8."],
-    [() => $("srcOld"), "html",
-      "<strong>Before 2002:</strong> CBRT EVDS archive, from July 1996. Rates are weighted averages published monthly (TP.FA.F04–F07), spread over weeks linearly between month ends. " +
-      "The total rate is calculated from the maturity shares of deposits. Maturities longer than 1 year were not published separately and are blank. The euro before 1999 is converted from the German mark (1 euro = 1.95583 marks)."],
     [() => $("srcSplit"), "html",
-      "<strong>Individual and corporate dollarization:</strong> From March 2003. Until the end of 2012 the data cover deposit banks only and exclude gold accounts."],
+      "<strong>Individual and corporate dollarization:</strong> From March 2003; deposit banks only until the end of 2012."],
     [() => $("updateNote"), "html",
       "EVDS series are appended automatically every week (rates, FX, deposits) and every month (CPI, PPI, policy rate)."],
     [() => document.querySelector(".downloads a"), "text", "Combined dataset (CSV)"],
