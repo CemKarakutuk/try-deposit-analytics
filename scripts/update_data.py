@@ -170,6 +170,9 @@ def load_stopaj(path):
         rows.append({"start": start, "label": period,
                      "m6": parse_pct(r.iloc[1]), "y1": parse_pct(r.iloc[2]),
                      "y1p": parse_pct(r.iloc[3])})
+        # 2001–2005: 3 aydan uzun, 6 aya kadar vadenin oranı ayrıdır (isteğe bağlı 5. sütun)
+        if len(r) > 4 and pd.notna(r.iloc[4]):
+            rows[-1]["m36"] = parse_pct(r.iloc[4])
     if not rows:
         sys.exit(f"{path.name}: stopaj satırı okunamadı.")
     return sorted(rows, key=lambda x: x["start"])

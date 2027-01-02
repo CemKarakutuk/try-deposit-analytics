@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TL Mevduat Getirileri ve Dolarizasyon Analizi</title>
-<meta name="description" content="Türkiye'de TL mevduata ödenen faizin, kur hareketi sonrasında döviz ve altın cinsinden sağladığı getirinin analizi (2002–günümüz).">
+<meta name="description" content="Türkiye'de TL mevduata ödenen faizin, kur hareketi sonrasında döviz ve altın cinsinden sağladığı getirinin analizi (1996–günümüz).">
 <!-- Paylaşım önizlemesi (sosyal medya kartı) -->
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://cemkarakutuk.github.io/try-deposit-analytics/">
 <meta property="og:title" content="TL Mevduat Getirileri ve Dolarizasyon Analizi">
-<meta property="og:description" content="TL mevduata ödenen faizin, kur hareketi ve stopaj sonrasında döviz ve altın cinsinden sağladığı 12 aylık net getiri. Haftalık, 2002–günümüz, TCMB EVDS verisi.">
+<meta property="og:description" content="TL mevduata ödenen faizin, kur hareketi ve stopaj sonrasında döviz ve altın cinsinden sağladığı 12 aylık net getiri. Haftalık, 1996–günümüz, TCMB EVDS verisi.">
 <meta property="og:image" content="https://cemkarakutuk.github.io/try-deposit-analytics/assets/og-preview.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -17,12 +17,12 @@
 <meta property="og:locale" content="tr_TR">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="TL Mevduat Getirileri ve Dolarizasyon Analizi">
-<meta name="twitter:description" content="TL mevduata ödenen faizin, kur hareketi ve stopaj sonrasında döviz ve altın cinsinden sağladığı 12 aylık net getiri. Haftalık, 2002–günümüz.">
+<meta name="twitter:description" content="TL mevduata ödenen faizin, kur hareketi ve stopaj sonrasında döviz ve altın cinsinden sağladığı 12 aylık net getiri. Haftalık, 1996–günümüz.">
 <meta name="twitter:image" content="https://cemkarakutuk.github.io/try-deposit-analytics/assets/og-preview.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/styles.css?v=6">
+<link rel="stylesheet" href="assets/css/styles.css?v=7">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📈</text></svg>">
 <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
 <script>window.Plotly || document.write('<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"><\/script>')</script>
@@ -32,9 +32,18 @@
 
 <header class="masthead">
   <div class="wrap">
-    <h1>TL Mevduat Getirileri ve Dolarizasyon Analizi</h1>
-    <p class="subtitle">TL mevduata yatırılan dövizin 12 aylık net getirisi, haftalık, 2002–günümüz</p>
-    <p class="meta" id="metaLine">Veri yükleniyor…</p>
+    <div class="head-row">
+      <div>
+        <h1>TL Mevduat Getirileri ve Dolarizasyon Analizi</h1>
+        <p class="subtitle">TL mevduata yatırılan dövizin 12 aylık net getirisi, haftalık, 1996–günümüz</p>
+        <p class="meta" id="metaLine">Veri yükleniyor…</p>
+      </div>
+      <a class="cta" href="https://www.tradingview.com/script/lSSCF2wR-TRY-Deposit-Carry-Trade-vs-Asset-USD-W/" target="_blank" rel="noopener">
+        <span class="cta-main">TradingView göstergesi</span>
+        <span class="cta-sub">TL mevduatı hisse, endeks, ETF ve kriptoyla karşılaştırın</span>
+        <span class="cta-arrow" aria-hidden="true">→</span>
+      </a>
+    </div>
   </div>
 </header>
 
@@ -209,6 +218,9 @@
       <li><strong>Stopaj oranları:</strong> Resmî Gazete'de yayımlanan Bakanlar Kurulu ve Cumhurbaşkanı kararları.</li>
       <li><strong>Mevduat dolarizasyonu:</strong> TCMB EVDS, Haftalık Para ve Banka İstatistikleri, yurt içi yerleşiklerin mevduatı (haftalık, cuma stoku, bin TL):
       toplam TP.HPBITABLO2.2, TL TP.HPBITABLO2.3, YP TP.HPBITABLO2.6, TL gerçek/tüzel kişi TP.HPBITABLO2.4/.5, YP gerçek/tüzel kişi TP.HPBITABLO2.7/.8.</li>
+      <li id="srcOld"><strong>2002 öncesi:</strong> TCMB EVDS arşivi, Temmuz 1996'dan. Faizler aylık açıklanan ağırlıklı ortalamadır (TP.FA.F04–F07) ve haftalara ay sonları arasında doğrusal dağıtıldı.
+      Toplam faiz, vadelerin mevduattaki payıyla hesaplandı. 1 yıldan uzun vade ayrıca yayımlanmadığı için boştur. 1999 öncesi euro, Alman markından çevrildi (1 euro = 1,95583 mark).</li>
+      <li id="srcSplit"><strong>Gerçek ve tüzel kişi dolarizasyonu:</strong> Mart 2003'ten. 2012 sonuna kadar yalnızca mevduat bankalarını kapsar ve altın hesaplarını içermez.</li>
     </ul>
     <p class="meta" id="updateNote">EVDS serileri her hafta (faiz, kur, mevduat) ve her ay (TÜFE, Yİ-ÜFE, politika faizi) otomatik olarak eklenir.</p>
     <p class="downloads">

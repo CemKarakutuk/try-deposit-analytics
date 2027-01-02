@@ -26,7 +26,7 @@
   const TERM = {
     m1:  { tr: "1 aylık", en: "1-month", weeks: 4, bucket: "m6" },
     m3:  { tr: "3 aylık", en: "3-month", weeks: 13, bucket: "m6" },
-    m6:  { tr: "6 aylık", en: "6-month", weeks: 26, bucket: "m6" },
+    m6:  { tr: "6 aylık", en: "6-month", weeks: 26, bucket: "m36" },
     y1:  { tr: "1 yıllık", en: "1-year", weeks: 52, bucket: "y1" },
     y1p: { tr: "53 haftalık (1 yıldan uzun)", en: "53-week (longer than 1 year)", weeks: 53, bucket: "y1p" },
   };
@@ -117,11 +117,13 @@
   function taxRate(date, bucket, c) {
     if (c.taxMode === "none") return 0;
     if (c.taxMode === "fixed") return c.fixedTax;
-    let t = S.data.stopaj[0][bucket];
-    for (const row of S.data.stopaj) if (date >= row.start) t = row[bucket];
+    let r = S.data.stopaj[0];
+    for (const row of S.data.stopaj) if (date >= row.start) r = row;
+    const t = r[bucket] ?? r.m6;                         // m36: 3 aydan uzun, 6 aya kadar; ayrı oran yoksa m6
     return t / 100;
   }
 
+  const rateAt = (c, i) => S.rateFilled[SERIES[c.ser].key][i];      // serinin başlamadığı haftalarda null
   const buyAt = (c, i) => S.data.fx[c.cur].buy[i];
   const exitAt = (c, i) => (c.spread && CURRENCY[c.cur].spread) ? S.data.fx[c.cur].sell[i] : S.data.fx[c.cur].buy[i];
 
@@ -176,7 +178,7 @@
     // Bitiş: seçili varlığın çıkış fiyatı olan son hafta (altın kurdan önce bitebilir)
     const last = lastValidEnd(c);
     for (let i = 0; i < last; i++) {
-      if (buyAt(c, i) == null) continue;
+      if (buyAt(c, i) == null || rateAt(c, i) == null) continue;
       const w = Math.min(H, last - i);
       // En kısa dönem sınırı: 1 aylık vadede 5, diğerlerinde 13 hafta
       if (w < minPartial(c)) break;
@@ -411,7 +413,7 @@
   const idxOnOrBefore = (date) => { let k = S.N; while (k > 0 && S.weeks[k] > date) k--; return k; };
 
   function firstValidStart(c) {
-    let i = 0; while (i < S.N && buyAt(c, i) == null) i++; return i;
+    let i = 0; while (i < S.N && (buyAt(c, i) == null || rateAt(c, i) == null)) i++; return i;
   }
 
   // Seçili varlığın çıkış fiyatı olan son hafta (ör. altın verisi kurdan önce bitebilir)
@@ -548,7 +550,7 @@
     $("taxTable").innerHTML =
       L("<thead><tr><th>Yürürlük dönemi</th><th>6 aya kadar</th><th>1 yıla kadar</th><th>1 yıldan uzun</th></tr></thead><tbody>",
         "<thead><tr><th>Period in force</th><th>Up to 6 months</th><th>Up to 1 year</th><th>Longer than 1 year</th></tr></thead><tbody>") +
-      d.stopaj.map((r) => `<tr><td>${period(r.label)}</td><td>${pctRaw(r.m6)}</td><td>${pctRaw(r.y1)}</td><td>${pctRaw(r.y1p)}</td></tr>`).join("") +
+      d.stopaj.map((r) => `<tr><td>${period(r.label)}</td><td>${pctRaw(r.m6)}${r.m36 == null ? "" : `<br><small>${L("3 aydan uzun", "over 3 months")}: ${pctRaw(r.m36)}</small>`}</td><td>${pctRaw(r.y1)}</td><td>${pctRaw(r.y1p)}</td></tr>`).join("") +
       "</tbody>";
   }
 
@@ -556,9 +558,11 @@
   const STATIC_EN = [
     // [öğe bulucu, mod, İngilizce]  mod: text | html | last (son metin düğümü) | attr:ad
     [() => document.querySelector("meta[name=description]"), "attr:content",
-      "Weekly analysis of the return on Turkish lira deposits in foreign currency and gold terms after exchange rate movements (2002–present)."],
+      "Weekly analysis of the return on Turkish lira deposits in foreign currency and gold terms after exchange rate movements (1996–present)."],
     [() => document.querySelector("h1"), "text", "TRY Deposit Returns & Dollarization Analytics"],
-    [() => document.querySelector(".subtitle"), "text", "12-month net return on foreign currency converted into TL deposits, weekly, 2002–present"],
+    [() => document.querySelector(".subtitle"), "text", "12-month net return on foreign currency converted into TL deposits, weekly, 1996–present"],
+    [() => document.querySelector(".cta-main"), "text", "TradingView indicator"],
+    [() => document.querySelector(".cta-sub"), "text", "Compare TL deposits with stocks, indices, ETFs and crypto"],
     [() => document.querySelector(".controls"), "attr:aria-label", "Analysis settings"],
     [() => $("curLabel"), "text", "Currency"],
     [() => document.querySelector('#curSeg [data-cur="XAU"]'), "text", "Gold"],
@@ -655,6 +659,11 @@
     [() => nth(".sources li", 5), "html",
       "<strong>Deposit dollarization:</strong> CBRT EVDS, Weekly Money and Banking Statistics, deposits of residents (weekly, Friday stock, thousand TL): " +
       "total TP.HPBITABLO2.2, TL TP.HPBITABLO2.3, FX TP.HPBITABLO2.6, TL individuals/corporates TP.HPBITABLO2.4/.5, FX individuals/corporates TP.HPBITABLO2.7/.8."],
+    [() => $("srcOld"), "html",
+      "<strong>Before 2002:</strong> CBRT EVDS archive, from July 1996. Rates are weighted averages published monthly (TP.FA.F04–F07), spread over weeks linearly between month ends. " +
+      "The total rate is calculated from the maturity shares of deposits. Maturities longer than 1 year were not published separately and are blank. The euro before 1999 is converted from the German mark (1 euro = 1.95583 marks)."],
+    [() => $("srcSplit"), "html",
+      "<strong>Individual and corporate dollarization:</strong> From March 2003. Until the end of 2012 the data cover deposit banks only and exclude gold accounts."],
     [() => $("updateNote"), "html",
       "EVDS series are appended automatically every week (rates, FX, deposits) and every month (CPI, PPI, policy rate)."],
     [() => document.querySelector(".downloads a"), "text", "Combined dataset (CSV)"],

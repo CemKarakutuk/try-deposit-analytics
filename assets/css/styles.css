@@ -50,6 +50,21 @@ h1 {
 .abstract { max-width: 78ch; margin: 0 0 14px; color: var(--ink-2); }
 .meta { margin: 0; font-size: .85rem; color: var(--muted); }
 
+/* ── TradingView göstergesi kutusu ─────────────────────────────────────── */
+.head-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 32px; }
+.head-row > div { flex: 1 1 420px; min-width: 0; }
+.cta {
+  flex: 0 1 auto; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 18px;
+  padding: 10px 16px; border: 1px solid var(--accent); border-radius: var(--radius);
+  background: #f0f6fb; color: var(--accent-dark); text-decoration: none;
+}
+@media (min-width: 900px) { .cta { margin-right: 92px; } .masthead .head-row h1 { padding-right: 0; } }   /* sağ üstteki dil düğmesine yer */
+.cta-main { font-weight: 600; font-size: .95rem; }
+.cta-sub { grid-column: 1; font-size: .8rem; color: var(--ink-2); }
+.cta-arrow { grid-column: 2; grid-row: 1 / span 2; font-size: 1.3rem; color: var(--accent); }
+.cta:hover { background: var(--accent); color: #fff; }
+.cta:hover .cta-sub, .cta:hover .cta-arrow { color: #fff; }
+
 /* ── Ayar çubuğu ───────────────────────────────────────────────────────── */
 .controls {
   background: var(--panel);

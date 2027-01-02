@@ -12,7 +12,7 @@ The measure is the **net return on foreign currency placed in TL deposits**, aft
 
 ## What the site does
 
-The main chart shows, for every start week since 2002, the 12-month net deposit carry return: foreign currency converted into TL deposits that week and converted back twelve months later. The solid line shows completed 12-month periods. The dashed line shows the annualised (compound) return for periods that have not yet reached 52 weeks and have run for 13–51 weeks (5–51 weeks for the 1-month term).
+The main chart shows, for every start week since July 1996, the 12-month net deposit carry return: foreign currency converted into TL deposits that week and converted back twelve months later. The solid line shows completed 12-month periods. The dashed line shows the annualised (compound) return for periods that have not yet reached 52 weeks and have run for 13–51 weeks (5–51 weeks for the 1-month term).
 
 The settings above the chart:
 
@@ -56,7 +56,7 @@ Computed weekly from the CBRT Weekly Money and Banking Statistics (deposits of r
 | Individual Deposit Dollarization / Gerçek Kişi Mevduat Dolarizasyonu | `T / (R + T) × 100` |
 | Corporate Deposit Dollarization / Tüzel Kişi Mevduat Dolarizasyonu | `U / (S + U) × 100` |
 
-N total (`TP.HPBITABLO2.2`), P FX (`.6`), Q KKM, R / S TL households / corporates (`.4` / `.5`), T / U FX households / corporates (`.7` / `.8`). Precious metals are already inside FX deposits and KKM is already inside total (TL) deposits, so neither is counted twice. The KKM-inclusive series (dashed) starts in December 2021; after KKM's last observation (14 August 2026) KKM counts as zero, so the series equals plain dollarization. Household and corporate breakdowns start in June 2024. Missing observations are gaps; if EVDS has not yet published the latest one or two weeks, the previous week's value is shown and flagged in the tooltip (`dollarization.carried` in `dataset.json`).
+N total (`TP.HPBITABLO2.2`), P FX (`.6`), Q KKM, R / S TL households / corporates (`.4` / `.5`), T / U FX households / corporates (`.7` / `.8`). Precious metals are already inside FX deposits and KKM is already inside total (TL) deposits, so neither is counted twice. The KKM-inclusive series (dashed) starts in December 2021; after KKM's last observation (14 August 2026) KKM counts as zero, so the series equals plain dollarization. Household and corporate breakdowns start in March 2003; until the end of 2012 they cover deposit banks only and exclude gold accounts. Missing observations are gaps; if EVDS has not yet published the latest one or two weeks, the previous week's value is shown and flagged in the tooltip (`dollarization.carried` in `dataset.json`).
 
 ## Context: deposit dollarization
 
@@ -73,7 +73,20 @@ On the site's own EVDS series, FX deposits were about 30–40% of residents' tot
 | Resident deposits, `TP.HPBITABLO2.2`–`.8` (total, TL, FX; households, corporates) | CBRT EVDS | Weekly |
 | KKM stock (column Q) | Entered manually; scheme ended, new weeks are 0 | Weekly, Dec 2021 – Aug 2026 |
 | Gold, TL per gram (close) | ICE, entered by hand | Weekly |
-| Withholding tax rates | Council of Ministers and Presidential decisions, Official Gazette | 12 regimes since 2002 |
+| Withholding tax rates | Council of Ministers and Presidential decisions, Official Gazette | 18 regimes since 1995 |
+
+Rows before 2002 come from the EVDS archive:
+
+| Columns | Archive series |
+| --- | --- |
+| `MT01`–`MT04` | `TP.FA.F04`–`F07`, weighted average deposit rates for 1, 3, 6 and 12 months. Published monthly; spread over weeks linearly between month ends. The February 2001 value is used only for the crisis week, the March value for all of March |
+| `MT05` | Not published, blank |
+| `MT06` | Maturity rates weighted by deposit stock divided by term (`TP.KM.G16`, `G23`, `G30`, `G37`). In 2002–2005 the same calculation stays within 0.4 points of the published total |
+| EUR before 1999 | German mark × 1.95583 |
+| Total, TL and FX deposits | `TP.KM.I002`, `TP.KM.I049`, deposit banks, weekly |
+| Households and corporates, March 2003 – June 2024 | `TP.KM.I*` (deposit banks) until 2012, then `TP.MEVDUAT.I*` (banking sector) |
+| CPI before 2003, domestic PPI before 2002 | 1987- and 1994-based indices linked to 2003=100 |
+| Withholding tax before 2002 | CBRT thesis (Artukoğlu, 2005) and tax circulars, surcharge included. From 18 August 2001 to the end of 2005 deposits of 3–6 months had their own rate, in the last column of `stopaj.xlsx` |
 
 ## Repository layout
 
